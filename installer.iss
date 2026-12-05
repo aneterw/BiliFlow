@@ -30,6 +30,10 @@ Source: "MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterin
 Name: "{autoprograms}\BiliFlow"; Filename: "{app}\BiliFlow.exe"
 Name: "{autodesktop}\BiliFlow"; Filename: "{app}\BiliFlow.exe"
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
+Type: filesandordirs; Name: "{userappdata}\pywebview"
+
 [Run]
 Filename: "{app}\BiliFlow.exe"; Description: "{cm:LaunchProgram,BiliFlow}"; Flags: nowait postinstall skipifsilent
 
