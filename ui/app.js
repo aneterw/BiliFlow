@@ -202,8 +202,6 @@ function renderThemeGrid() {
 /* ---------- 設定頁 ---------- */
 function fillSettingsForm() {
   $("#set-language").value = config.language || "zh-TW";
-  $("#set-rid").value = config.rid ?? 0;
-  $("#set-max").value = config.max_results ?? 30;
   $("#set-player").value = config.player || "mpv";
   $("#set-mpv").value = config.mpv_path || "";
   $("#set-vlc").value = config.vlc_path || "";
@@ -225,8 +223,6 @@ async function saveSettings() {
   const partial = {
     language: $("#set-language").value,
     theme: selectedTheme,
-    rid: Number($("#set-rid").value) || 0,
-    max_results: Math.min(100, Math.max(1, Number($("#set-max").value) || 30)),
     player: $("#set-player").value,
     mpv_path: $("#set-mpv").value.trim(),
     vlc_path: $("#set-vlc").value.trim(),
@@ -797,7 +793,7 @@ async function doUpSearch(mid, author, pages = 1) {
 async function doSearch() {
   const a = api();
   const keyword = ($("#keyword-input")?.value || "").trim();
-  const pages = Math.min(10, Math.max(1, Number($("#pages-input")?.value) || 3));
+  const pages = Math.min(7, Math.max(1, Math.round(Number($("#pages-input")?.value) || 3)));
   const btn = $("#btn-search");
 
   if (!keyword) {
@@ -807,7 +803,7 @@ async function doSearch() {
 
   btn.disabled = true;
   btn.textContent = t("home.loading", "搜尋中…");
-  setStatus(`「${keyword}」 · ${pages} 頁 · ${t("home.loading", "搜尋中…")}`, "busy");
+  setStatus(`「${keyword}」 · ${pages} 頁（${t("home.pages_short", "每頁約 17 部影片")}） · ${t("home.loading", "搜尋中…")}`, "busy");
   $("#video-grid").innerHTML = "";
 
   try {

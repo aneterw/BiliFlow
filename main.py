@@ -26,9 +26,9 @@ from core import (  # noqa: E402
     themes,
     validate,
 )
+from core.paths import resource_path  # noqa: E402
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UI_DIR = os.path.join(BASE_DIR, "ui")
+UI_DIR = resource_path("ui")
 
 # RID 熱門分類（與 bilibili-hot.py 對照表一致）
 RID_CATEGORIES = [
@@ -386,9 +386,9 @@ def main():
     window.events.closing += _on_closing
 
     devtools = os.environ.get("BILIFLOW_DEV") == "1"
-    icon_path = os.path.join(BASE_DIR, "assets", "icon.ico")
+    icon_path = resource_path("assets", "icon.ico")
     if not os.path.isfile(icon_path):
-        icon_path = os.path.join(BASE_DIR, "assets", "icon.png")
+        icon_path = resource_path("assets", "icon.png")
     try:
         webview.start(
             debug=devtools,

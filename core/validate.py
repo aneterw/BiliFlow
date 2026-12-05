@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.request
 
+from .paths import app_path
 from .winutil import run_hidden
 
 # Netscape cookie 欄位：domain, includeSubdomains, path, secure, expiration, name, value
@@ -33,8 +34,7 @@ def _resolve(path: str) -> str | None:
     if os.path.isfile(path):
         return path
     if not os.path.isabs(path):
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for cand in (os.path.join(base, path), path):
+        for cand in (app_path(path), path):
             if os.path.isfile(cand):
                 return cand
     return None

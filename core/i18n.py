@@ -5,8 +5,9 @@ i18n.py — BiliFlow 多語言（zh-TW / zh-CN / en）
 import json
 import os
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-I18N_DIR = os.path.join(BASE_DIR, "i18n")
+from .paths import resource_path
+
+I18N_DIR = resource_path("i18n")
 
 SUPPORTED = ["zh-TW", "zh-CN", "en"]
 _current = "zh-TW"

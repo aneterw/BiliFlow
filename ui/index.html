@@ -54,7 +54,8 @@
             </label>
             <label class="field">
               <span data-i18n="home.pages_label">頁數</span>
-              <input type="number" id="pages-input" min="1" max="10" step="1" value="3" />
+              <input type="number" id="pages-input" min="1" max="7" step="1" value="3" />
+              <small class="hint" data-i18n="home.pages_hint">每頁約 17 部影片；3 頁約可搜得 50 條，頁數請勿調太高</small>
             </label>
             <button class="btn primary" id="btn-search" data-i18n="home.search_btn">搜尋</button>
           </div>
@@ -63,7 +64,7 @@
         <div class="grid-wrap">
           <div class="status-bar" id="status-bar" data-tone="idle">
             <span class="status-dot"></span>
-            <span id="status-text" data-i18n="home.empty">尚未搜尋，選好分類與條數後按「搜尋」</span>
+            <span id="status-text" data-i18n="home.empty">輸入關鍵字與頁數後按「搜尋」</span>
           </div>
           <div class="video-grid" id="video-grid"></div>
         </div>
@@ -88,17 +89,6 @@
           <label class="field block">
             <span data-i18n="settings.theme">玻璃主題</span>
             <div class="theme-grid" id="theme-grid" role="listbox"></div>
-          </label>
-
-          <label class="field block">
-            <span data-i18n="settings.rid">熱門分類 ID (RID)</span>
-            <input type="number" id="set-rid" min="0" step="1" />
-            <small class="hint" data-i18n="settings.rid_hint">0=全站，3=動畫，4=音樂，5=遊戲…</small>
-          </label>
-
-          <label class="field block">
-            <span data-i18n="settings.max_results">搜尋條數</span>
-            <input type="number" id="set-max" min="1" max="100" step="1" />
           </label>
 
           <label class="field block">
@@ -133,7 +123,7 @@
           <label class="field block">
             <span data-i18n="settings.libmpv_dll">libmpv DLL 路徑</span>
             <div class="path-row">
-              <input type="text" id="set-libmpv" placeholder="libmpv-2.dll" />
+              <input type="text" id="set-libmpv" placeholder="已內建，通常無需填寫" />
               <button type="button" class="browse-btn" data-browse="libmpv" data-i18n="settings.browse">瀏覽…</button>
               <button type="button" class="browse-btn test-btn" data-test="libmpv" data-i18n="settings.test">測試</button>
             </div>

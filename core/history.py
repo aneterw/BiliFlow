@@ -6,8 +6,9 @@ import json
 import os
 import threading
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HISTORY_PATH = os.path.join(BASE_DIR, "keyword_history.json")
+from .paths import app_path
+
+HISTORY_PATH = app_path("keyword_history.json")
 MAX_ITEMS = 20
 
 _lock = threading.Lock()

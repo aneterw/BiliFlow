@@ -7,8 +7,9 @@ import os
 import threading
 import time
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RESULTS_PATH = os.path.join(BASE_DIR, "last_results.json")
+from .paths import app_path
+
+RESULTS_PATH = app_path("last_results.json")
 
 _lock = threading.Lock()
 

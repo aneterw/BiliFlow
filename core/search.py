@@ -317,7 +317,7 @@ def search_videos(keyword: str, pages: int = 3) -> dict:
     """關鍵字搜尋（供 js_api 使用）：{ok, videos, message, keyword, pages}。"""
     keyword = (keyword or "").strip()
     try:
-        pages = max(1, min(10, int(pages)))
+        pages = max(1, min(7, int(round(pages))))
     except Exception:
         pages = 3
     if not keyword:

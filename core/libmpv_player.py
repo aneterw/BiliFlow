@@ -27,7 +27,7 @@ import threading
 import time
 from typing import Callable
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from .paths import app_path, resource_path
 
 REFERRER = "https://www.bilibili.com/"
 USER_AGENT = (
@@ -52,10 +52,7 @@ WATCHDOG_SECONDS = 60 * 60 * 4
 WID_VO_TIMEOUT = 6.0           # wid 模式等待 vo-configured 的上限
 
 _DLL_CANDIDATES = [
-    os.path.join(BASE_DIR, "lib", "libmpv-2.dll"),
-    r"C:\Users\Aneter-MiniPC\NoadYT-Desktop\src-tauri\lib\libmpv-2.dll",
-    r"C:\Users\Aneter-MiniPC\NoadYT-Desktop\src-tauri\target\release\lib\libmpv-2.dll",
-    r"C:\Users\Aneter-MiniPC\NoadYT-Desktop\src-tauri\target\debug\lib\libmpv-2.dll",
+    resource_path("lib", "libmpv-2.dll"),
 ]
 
 _mpv_mod = None
@@ -88,9 +85,9 @@ _LOG_RING = _LogRing()
 
 
 def log_ui(msg: str) -> None:
-    """UI/視窗建立過程的診斷記錄（立即落盤 mpv_debug.log）。"""
+    """UI/播放器建立過程中的起動記錄（即時寫入 mpv_debug.log）。"""
     try:
-        path = os.path.join(BASE_DIR, "mpv_debug.log")
+        path = app_path("mpv_debug.log")
         with open(path, "a", encoding="utf-8") as f:
             f.write(f"[ui {time.strftime('%H:%M:%S')}] {msg}\n")
     except Exception:
@@ -102,7 +99,7 @@ def _log_wid_fallback(reason: str) -> None:
     line = f"[warn] internal: wid 嵌入改用 force_window —— {reason}"
     _LOG_RING.add("warn", "internal", f"wid 嵌入改用 force_window —— {reason}")
     try:
-        path = os.path.join(BASE_DIR, "mpv_debug.log")
+        path = app_path("mpv_debug.log")
         with open(path, "a", encoding="utf-8") as f:
             f.write(f"\n----- {time.strftime('%Y-%m-%d %H:%M:%S')} wid fallback -----\n")
             f.write(line + "\n")
@@ -121,8 +118,8 @@ def find_libmpv_dll(configured: str | None = None) -> str | None:
             candidates = [cfg_path]
             # 相對路徑以專案根目錄為基準（內建 lib/libmpv-2.dll）
             if not os.path.isabs(cfg_path):
-                base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-                candidates.insert(0, os.path.join(base, cfg_path))
+                candidates.insert(0, resource_path(*cfg_path.split("/")))
+                candidates.insert(1, app_path(*cfg_path.split("/")))
             for p in candidates:
                 if os.path.isfile(p):
                     return p
@@ -1041,7 +1038,7 @@ class _InternalPlayer:
 
     def _dump_debug_log(self, result: dict) -> None:
         try:
-            path = os.path.join(BASE_DIR, "mpv_debug.log")
+            path = app_path("mpv_debug.log")
             with open(path, "a", encoding="utf-8") as f:
                 f.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
                 f.write(f"result: {result}\n")

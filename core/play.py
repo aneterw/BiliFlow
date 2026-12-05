@@ -14,6 +14,7 @@ import urllib.request
 import yt_dlp
 
 from . import settings
+from .paths import app_path
 from .winutil import run_hidden
 
 # 檢查間隔（秒）
@@ -25,8 +26,13 @@ MIN_HEIGHT = 720
 # 音訊最大音量低於此 dB 視為靜音
 SILENCE_MAX_DB = -60.0
 
-FFMPEG = "ffmpeg"
-FFPROBE = "ffprobe"
+def _tool(name: str) -> str:
+    local = app_path(f"{name}.exe")
+    return local if os.path.isfile(local) else name
+
+
+FFMPEG = _tool("ffmpeg")
+FFPROBE = _tool("ffprobe")
 
 MPV_REFERRER = "https://www.bilibili.com/"
 MPV_USER_AGENT = (
@@ -47,8 +53,7 @@ def _resolve_cookies() -> str | None:
     if not path:
         return None
     if not os.path.isabs(path):
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        # 專案根目錄（BiliFlow）與 agy 目錄都找
+        base = app_path()
         for cand in (
             os.path.join(base, path),
             os.path.join(os.path.dirname(base), path),
