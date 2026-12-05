@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "BiliFlow",
+    "tagline": "搜索 B 站影片，一键流畅播放"
+  },
+  "nav": {
+    "home": "首页",
+    "settings": "设置"
+  },
+  "home": {
+    "search": "搜索影片",
+    "keyword_label": "关键字",
+    "keyword_placeholder": "输入关键字…",
+    "pages_label": "页数",
+    "search_btn": "搜索",
+    "loading": "搜索中…",
+    "empty": "输入关键字与页数后按「搜索」",
+    "done_hint": "完成",
+    "no_result": "没有取得任何影片",
+    "error": "发生错误：{msg}",
+    "duration": "时长",
+    "pubdate": "公开日期",
+    "views": "播放",
+    "click_play": "点击播放"
+  },
+  "settings": {
+    "title": "设置",
+    "language": "界面语言",
+    "theme": "玻璃主题",
+    "theme_aurora": "极光",
+    "theme_ocean": "深海",
+    "theme_sakura": "樱花",
+    "theme_sunset": "日落",
+    "theme_mint": "薄荷",
+    "theme_midnight": "午夜",
+    "rid": "热门分类 ID (RID)",
+    "rid_hint": "0=全站，3=动画，4=音乐，5=游戏…",
+    "max_results": "搜索条数",
+    "player": "播放器",
+    "player_mpv": "外部 MPV",
+    "player_vlc": "外部 VLC",
+    "player_internal": "内部 libmpv",
+    "mpv_path": "MPV 可执行文件路径",
+    "vlc_path": "VLC 可执行文件路径",
+    "libmpv_dll": "libmpv DLL 路径",
+    "libmpv_dll_hint": "例如 libmpv-2.dll（NoadYT-Desktop\\src-tauri\\lib）",
+    "cookies_path": "cookies.txt 路径",
+    "cookies_hint": "格式必须是 Netscape（tab 分隔 7 列），不是浏览器 JSON",
+    "cookies_howto": "获取方式：① Chrome/Edge 安装扩展「Get cookies.txt LOCALLY」② 打开并登录 www.bilibili.com ③ 扩展按 Export 存成 cookies.txt（Netscape）④ 本页「浏览…」选入后按「测试」。或用 EditThisCookie 导出 Netscape，再复制到 cookies.txt。",
+    "browse": "浏览…",
+    "test": "测试",
+    "player_saved": "播放器：",
+    "save": "保存设置",
+    "saved": "已保存",
+    "reset": "恢复默认"
+  },
+  "player": {
+    "testing": "试播中…",
+    "playing": "播放中",
+    "failed": "播放失败",
+    "idle": "待命中",
+    "loading": "加载中…",
+    "done": "播放完毕",
+    "finished": "播放结束，已返回列表",
+    "failed_return": "播放失败，已返回列表",
+    "cannot_play": "这部影片我们无法播放（可能为会员限定或没有可用串流）",
+    "restored": "已还原上次搜索结果",
+    "pause": "暂停",
+    "resume": "播放",
+    "back": "返回列表"
+  },
+  "common": {
+    "cancel": "取消",
+    "close": "关闭",
+    "ok": "确定",
+    "loading": "加载中…"
+  },
+  "validate": {
+    "checking": "验证中…",
+    "empty_path": "请先选择路径",
+    "cookies_ok_format": "Netscape 格式正确",
+    "cookies_need_login": "cookie 未登录或已过期"
+  },
+  "rid": {
+    "0": "全站热门",
+    "1": "国创",
+    "3": "动画",
+    "4": "音乐",
+    "5": "游戏",
+    "11": "虚拟主播",
+    "23": "时尚",
+    "36": "汽车",
+    "119": "手机游戏",
+    "168": "美妆",
+    "181": "旅游",
+    "188": "知识"
+  }
+}

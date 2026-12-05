@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "BiliFlow",
+    "tagline": "Search Bilibili videos, play instantly"
+  },
+  "nav": {
+    "home": "Home",
+    "settings": "Settings"
+  },
+  "home": {
+    "search": "Search videos",
+    "keyword_label": "Keyword",
+    "keyword_placeholder": "Enter a keyword…",
+    "pages_label": "Pages",
+    "search_btn": "Search",
+    "loading": "Searching…",
+    "empty": "Enter a keyword and pages, then hit Search.",
+    "done_hint": "done",
+    "no_result": "No videos found",
+    "error": "Error: {msg}",
+    "duration": "Duration",
+    "pubdate": "Published",
+    "views": "Views",
+    "click_play": "Click to play"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Glass theme",
+    "theme_aurora": "Aurora",
+    "theme_ocean": "Ocean",
+    "theme_sakura": "Sakura",
+    "theme_sunset": "Sunset",
+    "theme_mint": "Mint",
+    "theme_midnight": "Midnight",
+    "rid": "Trending Category ID (RID)",
+    "rid_hint": "0=All, 3=Anime, 4=Music, 5=Games…",
+    "max_results": "Result count",
+    "player": "Player",
+    "player_mpv": "External MPV",
+    "player_vlc": "External VLC",
+    "player_internal": "Internal libmpv",
+    "mpv_path": "MPV executable path",
+    "vlc_path": "VLC executable path",
+    "libmpv_dll": "libmpv DLL path",
+    "libmpv_dll_hint": "e.g. libmpv-2.dll (NoadYT-Desktop\\src-tauri\\lib)",
+    "cookies_path": "cookies.txt path",
+    "cookies_hint": "Must be Netscape format (7 tab-separated fields), not browser JSON",
+    "cookies_howto": "How to get it: 1) Install \"Get cookies.txt LOCALLY\" in Chrome/Edge 2) Open and sign in to www.bilibili.com 3) Export as cookies.txt (Netscape) 4) Browse to it here and press Test. Or export Netscape via EditThisCookie and copy into cookies.txt.",
+    "browse": "Browse…",
+    "test": "Test",
+    "player_saved": "Player: ",
+    "save": "Save settings",
+    "saved": "Saved",
+    "reset": "Reset to defaults"
+  },
+  "player": {
+    "testing": "Testing…",
+    "playing": "Playing",
+    "failed": "Playback failed",
+    "idle": "Idle",
+    "loading": "Loading…",
+    "done": "Playback finished",
+    "finished": "Playback ended — back to list",
+    "failed_return": "Playback failed — back to list",
+    "cannot_play": "We cannot play this video (may be member-only or no available stream)",
+    "restored": "Restored last search results",
+    "pause": "Pause",
+    "resume": "Play",
+    "back": "Back to list"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "ok": "OK",
+    "loading": "Loading…"
+  },
+  "validate": {
+    "checking": "Checking…",
+    "empty_path": "Pick a path first",
+    "cookies_ok_format": "Netscape format OK",
+    "cookies_need_login": "Cookie not logged in or expired"
+  },
+  "rid": {
+    "0": "All trending",
+    "1": "Guochuang",
+    "3": "Anime",
+    "4": "Music",
+    "5": "Games",
+    "11": "VTubers",
+    "23": "Fashion",
+    "36": "Cars",
+    "119": "Mobile games",
+    "168": "Beauty",
+    "181": "Travel",
+    "188": "Knowledge"
+  }
+}

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiliFlow</title>
+  <link rel="icon" type="image/png" href="../assets/icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 背景光斑（玻璃折射感） -->
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+  </div>
+
+  <div class="app">
+    <!-- 側邊導覽 -->
+    <aside class="sidebar glass">
+      <div class="brand">
+        <div class="brand-logo">Bf</div>
+        <div class="brand-text">
+          <strong id="brand-name">BiliFlow</strong>
+          <small id="brand-tagline"></small>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-page="home" id="nav-home">
+          <span class="nav-ico">⌂</span><span data-i18n="nav.home">首頁</span>
+        </button>
+        <button class="nav-btn" data-page="settings" id="nav-settings">
+          <span class="nav-ico">⚙</span><span data-i18n="nav.settings">設定</span>
+        </button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="player-pill" id="player-pill">
+          <span class="dot"></span><span id="player-status">待命中</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主內容 -->
+    <main class="main">
+      <!-- ========== 首頁 ========== -->
+      <section class="page glass active" id="page-home">
+        <header class="page-head">
+          <h1 data-i18n="home.search">搜尋熱門影片</h1>
+          <div class="search-bar">
+            <label class="field grow keyword-wrap">
+              <span data-i18n="home.keyword_label">關鍵字</span>
+              <input type="text" id="keyword-input" placeholder="輸入關鍵字…" autocomplete="off" />
+              <div class="kw-history" id="kw-history" hidden></div>
+            </label>
+            <label class="field">
+              <span data-i18n="home.pages_label">頁數</span>
+              <input type="number" id="pages-input" min="1" max="10" step="1" value="3" />
+            </label>
+            <button class="btn primary" id="btn-search" data-i18n="home.search_btn">搜尋</button>
+          </div>
+        </header>
+
+        <div class="grid-wrap">
+          <div class="status-bar" id="status-bar" data-tone="idle">
+            <span class="status-dot"></span>
+            <span id="status-text" data-i18n="home.empty">尚未搜尋，選好分類與條數後按「搜尋」</span>
+          </div>
+          <div class="video-grid" id="video-grid"></div>
+        </div>
+      </section>
+
+      <!-- ========== 設定 ========== -->
+      <section class="page glass" id="page-settings">
+        <header class="page-head">
+          <h1 data-i18n="settings.title">設定</h1>
+        </header>
+
+        <div class="settings-form">
+          <label class="field block">
+            <span data-i18n="settings.language">介面語言</span>
+            <select id="set-language">
+              <option value="zh-TW">繁體中文</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.theme">玻璃主題</span>
+            <div class="theme-grid" id="theme-grid" role="listbox"></div>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.rid">熱門分類 ID (RID)</span>
+            <input type="number" id="set-rid" min="0" step="1" />
+            <small class="hint" data-i18n="settings.rid_hint">0=全站，3=動畫，4=音樂，5=遊戲…</small>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.max_results">搜尋條數</span>
+            <input type="number" id="set-max" min="1" max="100" step="1" />
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.player">播放器</span>
+            <select id="set-player">
+              <option value="mpv" data-i18n="settings.player_mpv">外部 MPV</option>
+              <option value="vlc" data-i18n="settings.player_vlc">外部 VLC</option>
+              <option value="internal" data-i18n="settings.player_internal">內部 libmpv</option>
+            </select>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.mpv_path">MPV 執行檔路徑</span>
+            <div class="path-row">
+              <input type="text" id="set-mpv" placeholder="C:\Program Files\mpv\mpv.exe" />
+              <button type="button" class="browse-btn" data-browse="mpv" data-i18n="settings.browse">瀏覽…</button>
+              <button type="button" class="browse-btn test-btn" data-test="mpv" data-i18n="settings.test">測試</button>
+            </div>
+            <small class="hint field-result" id="result-mpv" hidden></small>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.vlc_path">VLC 執行檔路徑</span>
+            <div class="path-row">
+              <input type="text" id="set-vlc" placeholder="C:\Program Files\VideoLAN\VLC\vlc.exe" />
+              <button type="button" class="browse-btn" data-browse="vlc" data-i18n="settings.browse">瀏覽…</button>
+              <button type="button" class="browse-btn test-btn" data-test="vlc" data-i18n="settings.test">測試</button>
+            </div>
+            <small class="hint field-result" id="result-vlc" hidden></small>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.libmpv_dll">libmpv DLL 路徑</span>
+            <div class="path-row">
+              <input type="text" id="set-libmpv" placeholder="libmpv-2.dll" />
+              <button type="button" class="browse-btn" data-browse="libmpv" data-i18n="settings.browse">瀏覽…</button>
+              <button type="button" class="browse-btn test-btn" data-test="libmpv" data-i18n="settings.test">測試</button>
+            </div>
+            <small class="hint" data-i18n="settings.libmpv_dll_hint"></small>
+            <small class="hint field-result" id="result-libmpv" hidden></small>
+          </label>
+
+          <label class="field block">
+            <span data-i18n="settings.cookies_path">cookies.txt 路徑</span>
+            <div class="path-row">
+              <input type="text" id="set-cookies" placeholder="cookies.txt" />
+              <button type="button" class="browse-btn" data-browse="cookies" data-i18n="settings.browse">瀏覽…</button>
+              <button type="button" class="browse-btn test-btn" data-test="cookies" data-i18n="settings.test">測試</button>
+            </div>
+            <small class="hint" data-i18n="settings.cookies_hint"></small>
+            <small class="hint cookies-howto" data-i18n="settings.cookies_howto"></small>
+            <small class="hint field-result" id="result-cookies" hidden></small>
+          </label>
+
+          <div class="form-actions">
+            <button class="btn primary" id="btn-save" data-i18n="settings.save">儲存設定</button>
+            <button class="btn ghost" id="btn-reset" data-i18n="settings.reset">還原預設</button>
+            <span class="toast" id="save-toast" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 內部播放器（Phase 6） ========== -->
+      <!-- 控制列在影片區域「外」，mpv 視窗只蓋住 video 區，不會遮住控制項 -->
+      <div id="player-slot" class="player-slot" hidden>
+        <div class="player-slot-bar">
+          <button type="button" class="player-slot-back" id="player-slot-back" data-i18n="player.back">返回</button>
+          <div class="player-slot-title" id="player-slot-title"></div>
+          <span class="player-time" id="player-time-cur">00:00:00</span>
+          <input type="range" class="player-slot-progress" id="player-slot-progress" min="0" max="100" value="0" />
+          <span class="player-time" id="player-time-rem">00:00:00</span>
+          <button type="button" class="player-slot-playpause" id="player-slot-playpause" aria-label="播放/暫停" title="播放 / 暫停">
+            <svg class="ic ic-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+            </svg>
+            <svg class="ic ic-play" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+              <path d="M8 5.5v13c0 .9 1 1.5 1.8 1L19 13c.8-.5.8-1.6 0-2.1L9.8 4.5C9 4 8 4.6 8 5.5z" />
+            </svg>
+          </button>
+        </div>
+        <div class="player-slot-video" id="player-slot-video">
+          <div class="player-loading" id="player-loading">
+            <span data-i18n="player.loading">載入中…</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

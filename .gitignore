@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+config.json
+mpv_debug.log
+keyword_history.json
+last_results.json
+vlc-help.txt

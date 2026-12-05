@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "BiliFlow",
+    "tagline": "搜尋 B 站影片，一鍵流暢播放"
+  },
+  "nav": {
+    "home": "首頁",
+    "settings": "設定"
+  },
+  "home": {
+    "search": "搜尋影片",
+    "keyword_label": "關鍵字",
+    "keyword_placeholder": "輸入關鍵字…",
+    "pages_label": "頁數",
+    "search_btn": "搜尋",
+    "loading": "搜尋中…",
+    "empty": "輸入關鍵字與頁數後按「搜尋」",
+    "done_hint": "完成",
+    "no_result": "沒有取得任何影片",
+    "error": "發生錯誤：{msg}",
+    "duration": "時長",
+    "pubdate": "公開日期",
+    "views": "播放",
+    "click_play": "點擊播放"
+  },
+  "settings": {
+    "title": "設定",
+    "language": "介面語言",
+    "theme": "玻璃主題",
+    "theme_aurora": "極光",
+    "theme_ocean": "深海",
+    "theme_sakura": "櫻花",
+    "theme_sunset": "日落",
+    "theme_mint": "薄荷",
+    "theme_midnight": "午夜",
+    "rid": "熱門分類 ID (RID)",
+    "rid_hint": "0=全站，3=動畫，4=音樂，5=遊戲…",
+    "max_results": "搜尋條數",
+    "player": "播放器",
+    "player_mpv": "外部 MPV",
+    "player_vlc": "外部 VLC",
+    "player_internal": "內部 libmpv",
+    "mpv_path": "MPV 執行檔路徑",
+    "vlc_path": "VLC 執行檔路徑",
+    "libmpv_dll": "libmpv DLL 路徑",
+    "libmpv_dll_hint": "例如 libmpv-2.dll（NoadYT-Desktop\\src-tauri\\lib）",
+    "cookies_path": "cookies.txt 路徑",
+    "cookies_hint": "格式必須是 Netscape（tab 分隔 7 欄），不是瀏覽器 JSON",
+    "cookies_howto": "取得方式：① Chrome/Edge 安裝擴充「Get cookies.txt LOCALLY」② 開啟並登入 www.bilibili.com ③ 擴充功能按 Export 存成 cookies.txt（Netscape）④ 本頁「瀏覽…」選入後按「測試」。或用 EditThisCookie 匯出 Netscape，再複製到 cookies.txt。",
+    "browse": "瀏覽…",
+    "test": "測試",
+    "player_saved": "播放器：",
+    "save": "儲存設定",
+    "saved": "已儲存",
+    "reset": "還原預設"
+  },
+  "player": {
+    "testing": "試播中…",
+    "playing": "播放中",
+    "failed": "播放失敗",
+    "idle": "待命中",
+    "loading": "載入中…",
+    "done": "播放完畢",
+    "finished": "播放結束，已返回列表",
+    "failed_return": "播放失敗，已返回列表",
+    "cannot_play": "這部影片我們無法播放（可能為會員限定或沒有可用串流）",
+    "restored": "已還原上次搜尋結果",
+    "pause": "暫停",
+    "resume": "播放",
+    "back": "返回列表"
+  },
+  "common": {
+    "cancel": "取消",
+    "close": "關閉",
+    "ok": "確定",
+    "loading": "載入中…"
+  },
+  "validate": {
+    "checking": "驗證中…",
+    "empty_path": "請先選擇路徑",
+    "cookies_ok_format": "Netscape 格式正確",
+    "cookies_need_login": "cookie 未登入或已過期"
+  },
+  "rid": {
+    "0": "全站熱門",
+    "1": "國創",
+    "3": "動畫",
+    "4": "音樂",
+    "5": "遊戲",
+    "11": "虛擬主播",
+    "23": "時尚",
+    "36": "汽車",
+    "119": "手機遊戲",
+    "168": "美妝",
+    "181": "旅遊",
+    "188": "知識"
+  }
+}
