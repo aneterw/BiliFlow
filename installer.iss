@@ -28,10 +28,7 @@ Source: "MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterin
 
 [Icons]
 Name: "{autoprograms}\BiliFlow"; Filename: "{app}\BiliFlow.exe"
-Name: "{autodesktop}\BiliFlow"; Filename: "{app}\BiliFlow.exe"; Tasks: desktopicon
-
-[Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "{autodesktop}\BiliFlow"; Filename: "{app}\BiliFlow.exe"
 
 [Run]
 Filename: "{app}\BiliFlow.exe"; Description: "{cm:LaunchProgram,BiliFlow}"; Flags: nowait postinstall skipifsilent

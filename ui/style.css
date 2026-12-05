@@ -342,6 +342,23 @@ body.playing #page-home {
   position: relative;
 }
 
+.search-bar .field {
+  position: relative;
+}
+
+.search-bar .field > .hint {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  white-space: nowrap;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#page-home .page-head {
+  padding-bottom: 26px;
+}
+
 /* 關鍵字歷史下拉 */
 .kw-history {
   position: absolute;
