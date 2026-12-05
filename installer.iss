@@ -1,12 +1,13 @@
 [Setup]
+#define MyAppVersion "0.5.0"
 AppId={{8F1E7B9C-2A64-4D8E-9C3B-BiliFlow2026}
 AppName=BiliFlow
-AppVersion=0.5.0
+AppVersion={#MyAppVersion}
 AppPublisher=aneterw
 DefaultDirName={localappdata}\Programs\BiliFlow
 DisableProgramGroupPage=yes
 OutputDir=dist
-OutputBaseFilename=BiliFlowSetup
+OutputBaseFilename=BiliFlowSetup-{#MyAppVersion}
 SetupIconFile=assets\icon.ico
 Compression=lzma2/max
 SolidCompression=yes
