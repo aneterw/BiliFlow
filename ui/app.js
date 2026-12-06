@@ -55,7 +55,10 @@ function applyI18n(root = document) {
 }
 
 /* ---------- 導覽 ---------- */
+let currentPage = "home"; // 目前頁面（switchPage 為唯一真相來源，不讀 DOM）
+
 function switchPage(page) {
+  currentPage = page;
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `page-${page}`));
   if (page === "subs") renderSubsPage();
@@ -63,9 +66,7 @@ function switchPage(page) {
 }
 
 function activePageId() {
-  const el = document.querySelector(".page.active");
-  if (!el || !el.id || !el.id.startsWith("page-")) return "home";
-  return el.id.slice(5);
+  return currentPage;
 }
 
 function bindNav() {
@@ -794,12 +795,16 @@ function updateUpBackBtn() {
   if (!btn) return;
   // 只要在 UP 主列表（有目標 UP 或有可還原的搜尋結果）就顯示
   btn.hidden = !(currentUp || prevSearchVideos);
-  const label = prevSearchVideos?.length
-    ? t("home.back_to_search", "返回關鍵字搜尋結果")
-    : upOriginPage === "subs"
-      ? t("home.back_to_subs", "返回訂閱")
-      : upOriginPage === "history"
-        ? t("home.back_to_history", "返回歷史")
+  // 標籤優先序：來源頁（訂閱/歷史）＞ 可還原的搜尋結果 ＞ 空白首頁
+  const label =
+    upOriginPage && upOriginPage !== "home"
+      ? upOriginPage === "subs"
+        ? t("home.back_to_subs", "返回訂閱")
+        : upOriginPage === "history"
+          ? t("home.back_to_history", "返回歷史")
+          : t("home.back_to_empty", "返回首頁（無可還原結果）")
+      : prevSearchVideos?.length
+        ? t("home.back_to_search", "返回關鍵字搜尋結果")
         : t("home.back_to_empty", "返回首頁（無可還原結果）");
   btn.title = label;
   btn.setAttribute("aria-label", label);
@@ -818,6 +823,8 @@ function backToSearchResults() {
       lastVideos = prevSearchVideos;
       if (prevSearchKeyword) config.keyword = prevSearchKeyword;
       renderVideos(lastVideos);
+      const kw = $("#keyword-input");
+      if (kw) kw.value = config.keyword || "";
     } else {
       resetHomeList();
     }
@@ -839,6 +846,8 @@ function backToSearchResults() {
   lastVideos = prevSearchVideos;
   if (prevSearchKeyword) config.keyword = prevSearchKeyword;
   renderVideos(lastVideos);
+  const kw = $("#keyword-input");
+  if (kw) kw.value = config.keyword || "";
   prevSearchVideos = null;
   prevSearchKeyword = "";
   updateUpBackBtn();
@@ -972,7 +981,7 @@ async function doUpSearch(mid, author, pages = 2, origin = null) {
   $("#video-grid").innerHTML = "";
 
   try {
-    const res = await a.search_up(mid, pages);
+    const res = await a.search_up(mid, pages, upOriginPage || "home");
     if (epoch !== listEpoch) return; // 期間已按返回或重新搜尋，丟棄過期結果
     if (res && res.ok && res.videos && res.videos.length > 0) {
       lastVideos = res.videos;
@@ -1186,9 +1195,9 @@ function upCell(item) {
     <span class="up-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>`;
   cell.addEventListener("click", () => {
     if (!mid) return;
-    const from = activePageId();
+    // UP 格子只存在於訂閱頁（renderLocalSubs/renderBiliSubs）→ 來源必定 subs
     switchPage("home");
-    doUpSearch(mid, name, 2, from);
+    doUpSearch(mid, name, 2, "subs");
   });
   return cell;
 }
@@ -1421,6 +1430,15 @@ async function boot() {
           name: v0.author || kwLast.slice(3),
         };
         if (!currentUp.mid) currentUp = null;
+        // 還原進入來源（訂閱/歷史）→ 返回鍵回到該頁
+        const org = last.origin;
+        upOriginPage = org && org !== "home" ? org : "home";
+        // 還原先前行首頁畫面（關鍵字搜尋結果）→ 返回時首頁要顯示得出來
+        const homeState = last.home || {};
+        if (homeState.videos && homeState.videos.length > 0) {
+          prevSearchVideos = homeState.videos;
+          prevSearchKeyword = homeState.keyword || "";
+        }
         updateUpSubBtn();
         updateUpBackBtn();
       }

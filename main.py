@@ -128,8 +128,8 @@ class Api:
         return search.search_videos(keyword, pages)
 
     # ---- UP 主投稿搜尋 ----
-    def search_up(self, mid: int, pages: int = 1) -> dict:
-        return search.search_up(mid, pages)
+    def search_up(self, mid: int, pages: int = 1, origin: str = "home") -> dict:
+        return search.search_up(mid, pages, origin)
 
     # ---- 訂閱（本機） ----
     def get_subscriptions(self) -> list:

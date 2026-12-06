@@ -398,8 +398,11 @@ def _fetch_up_page(session, mid: int, page: int, wbi_keys) -> list:
     raise RuntimeError(f"UP 主影片 API code={code} {data.get('message') or ''}")
 
 
-def search_up(mid: int, pages: int = 1) -> dict:
-    """列出 UP 主的全部投稿影片（供 js_api 使用）。"""
+def search_up(mid: int, pages: int = 1, origin: str = "home") -> dict:
+    """列出 UP 主的全部投稿影片（供 js_api 使用）。
+
+    origin: 進入來源頁（subs/history/home），持久化供重開後返回鍵還原。
+    """
     try:
         mid = int(mid)
     except Exception:
@@ -432,7 +435,7 @@ def search_up(mid: int, pages: int = 1) -> dict:
     try:
         from . import results
 
-        results.save_search(f"UP:{author or mid}", pages, videos)
+        results.save_search(f"UP:{author or mid}", pages, videos, origin)
     except Exception:
         pass
     return {
