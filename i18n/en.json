@@ -5,6 +5,8 @@
   },
   "nav": {
     "home": "Home",
+    "subs": "Subscriptions",
+    "history": "History",
     "settings": "Settings"
   },
   "home": {
@@ -24,7 +26,37 @@
     "pubdate": "Published",
     "views": "Views",
     "click_play": "Click to play",
-    "back_to_search": "Back to keyword search results"
+    "back_to_search": "Back to keyword search results",
+    "back_to_empty": "Back to home (nothing to restore)",
+    "back_to_subs": "Back to Subscriptions",
+    "back_to_history": "Back to History",
+    "up_search_hint": "Search this UP's videos"
+  },
+  "subs": {
+    "title": "Subscriptions",
+    "sync": "Sync Bilibili subs",
+    "bili_section": "Bilibili subscriptions (Cookie)",
+    "local_section": "Local subscriptions",
+    "idle": "Not synced yet",
+    "syncing": "Syncing…",
+    "synced": "Synced {n} UPs",
+    "sync_fail": "Sync failed: {msg}",
+    "no_cookie": "No cookie set or not logged in — use \"Sync Bilibili subs\" above",
+    "empty": "No subscriptions yet — press \"+\" on an UP's video list to subscribe",
+    "added": "Subscribed to this UP",
+    "removed": "Unsubscribed",
+    "add_hint": "Subscribe to this UP",
+    "remove_hint": "Unsubscribe from this UP"
+  },
+  "history": {
+    "title": "History",
+    "empty": "No watch history yet",
+    "total": "{n} items · up to 60, oldest removed automatically",
+    "count": "{n} / 60",
+    "clear": "Clear history",
+    "clear_confirm": "Press again to confirm clear",
+    "cleared": "Watch history cleared",
+    "remove": "Remove from history"
   },
   "settings": {
     "title": "Settings",
@@ -65,6 +97,8 @@
     "failed_return": "Playback failed — back to list",
     "cannot_play": "We cannot play this video (may be member-only or no available stream)",
     "restored": "Restored last search results",
+    "libmpv_warn": "Internal player unavailable: {msg} — check libmpv in Settings",
+    "libmpv_unknown": "unknown reason",
     "pause": "Pause",
     "resume": "Play",
     "back": "Back to list"

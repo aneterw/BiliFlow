@@ -29,6 +29,12 @@
         <button class="nav-btn active" data-page="home" id="nav-home">
           <span class="nav-ico">⌂</span><span data-i18n="nav.home">首頁</span>
         </button>
+        <button class="nav-btn" data-page="subs" id="nav-subs">
+          <span class="nav-ico">★</span><span data-i18n="nav.subs">訂閱</span>
+        </button>
+        <button class="nav-btn" data-page="history" id="nav-history">
+          <span class="nav-ico">🕘</span><span data-i18n="nav.history">歷史</span>
+        </button>
         <button class="nav-btn" data-page="settings" id="nav-settings">
           <span class="nav-ico">⚙</span><span data-i18n="nav.settings">設定</span>
         </button>
@@ -66,6 +72,12 @@
             <button type="button" class="up-back-btn" id="up-back-btn" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button type="button" class="up-sub-btn" id="up-sub-btn" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="sub-plus" d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+                <path class="sub-check" d="M6.5 12.5 10.5 16.5 17.5 8.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none" />
               </svg>
             </button>
           </div>
@@ -155,6 +167,55 @@
             <button class="btn ghost" id="btn-reset" data-i18n="settings.reset">還原預設</button>
             <span class="toast" id="save-toast" hidden></span>
           </div>
+        </div>
+      </section>
+
+      <!-- ========== 訂閱 ========== -->
+      <section class="page glass" id="page-subs">
+        <header class="page-head">
+          <h1 data-i18n="subs.title">訂閱</h1>
+          <div class="page-head-actions">
+            <button class="btn ghost" id="btn-sync-subs" data-i18n="subs.sync">同步 B 站訂閱</button>
+          </div>
+        </header>
+
+        <div class="subs-wrap">
+          <div class="subs-block" id="bili-subs-block">
+            <div class="subs-block-head">
+              <h2 data-i18n="subs.bili_section">B 站訂閱（Cookie）</h2>
+              <span class="hint" id="bili-subs-status" data-i18n="subs.idle">尚未同步</span>
+            </div>
+            <div class="up-grid" id="bili-subs-grid"></div>
+            <p class="empty-hint" id="bili-subs-empty" hidden data-i18n="subs.no_cookie">尚未設定 Cookie 或未登入，按右上「同步 B 站訂閱」讀取</p>
+          </div>
+
+          <div class="subs-block" id="local-subs-block">
+            <div class="subs-block-head">
+              <h2 data-i18n="subs.local_section">本機訂閱</h2>
+              <span class="hint" id="local-subs-status"></span>
+            </div>
+            <div class="up-grid" id="local-subs-grid"></div>
+            <p class="empty-hint" id="local-subs-empty" hidden data-i18n="subs.empty">還沒有訂閱，在 UP 主影片列表按「＋」即可訂閱</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 歷史 ========== -->
+      <section class="page glass" id="page-history">
+        <header class="page-head">
+          <h1 data-i18n="history.title">歷史</h1>
+          <div class="page-head-actions">
+            <span class="hint" id="history-count"></span>
+            <button class="btn ghost" id="btn-clear-history" data-i18n="history.clear">清空歷史</button>
+          </div>
+        </header>
+
+        <div class="grid-wrap">
+          <div class="status-bar" id="history-status" data-tone="idle">
+            <span class="status-dot"></span>
+            <span id="history-status-text" data-i18n="history.empty">尚無觀看紀錄</span>
+          </div>
+          <div class="video-grid" id="history-grid"></div>
         </div>
       </section>
 

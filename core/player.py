@@ -103,7 +103,10 @@ def play_internal(
     if not libmpv_player.available():
         return {
             "ok": False,
-            "message": "找不到 libmpv-2.dll，請在設定中指定路徑",
+            "message": (
+                libmpv_player.load_error()
+                or "找不到 libmpv-2.dll，請在設定中指定路徑"
+            ),
         }
     return libmpv_player.start(
         video_url,

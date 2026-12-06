@@ -23,8 +23,11 @@ from core import (  # noqa: E402
     results,
     search,
     settings,
+    subs_sync,
+    subscriptions,
     themes,
     validate,
+    watch_history,
 )
 from core.paths import resource_path  # noqa: E402
 
@@ -128,6 +131,33 @@ class Api:
     def search_up(self, mid: int, pages: int = 1) -> dict:
         return search.search_up(mid, pages)
 
+    # ---- 訂閱（本機） ----
+    def get_subscriptions(self) -> list:
+        return subscriptions.get()
+
+    def add_subscription(self, mid, name: str = "", face: str = "") -> dict:
+        return subscriptions.add(mid, name or "", face or "")
+
+    def remove_subscription(self, mid) -> dict:
+        return subscriptions.remove(mid)
+
+    # ---- 訂閱（B 站 Cookie 同步） ----
+    def get_bili_subscriptions(self) -> dict:
+        return subs_sync.fetch_followings()
+
+    # ---- 觀看歷史（上限 60，FIFO） ----
+    def get_watch_history(self) -> list:
+        return watch_history.get()
+
+    def add_watch_history(self, video: dict) -> list:
+        return watch_history.add(video or {})
+
+    def remove_watch_history(self, bvid: str) -> list:
+        return watch_history.remove(bvid or "")
+
+    def clear_watch_history(self) -> list:
+        return watch_history.clear()
+
     # ---- 關鍵字歷史 ----
     def get_keyword_history(self) -> list:
         return history.get()
@@ -150,8 +180,17 @@ class Api:
         dll = libmpv_player.find_libmpv_dll(
             settings.get("libmpv_dll", "") or None
         )
+        # ready：與實際播放同一條路徑（import mpv）是否可用
+        ready = False
+        if dll:
+            try:
+                ready = libmpv_player.available()
+            except Exception:
+                ready = False
         return {
             "available": dll is not None,
+            "ready": ready,
+            "error": "" if ready else (libmpv_player.load_error() or ""),
             "dll": dll or "",
             "running": libmpv_player.status().get("running", False),
         }

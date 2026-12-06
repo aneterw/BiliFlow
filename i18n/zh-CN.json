@@ -5,6 +5,8 @@
   },
   "nav": {
     "home": "首页",
+    "subs": "订阅",
+    "history": "历史",
     "settings": "设置"
   },
   "home": {
@@ -24,7 +26,37 @@
     "pubdate": "公开日期",
     "views": "播放",
     "click_play": "点击播放",
-    "back_to_search": "返回关键字搜索结果"
+    "back_to_search": "返回关键字搜索结果",
+    "back_to_empty": "返回首页（无可还原结果）",
+    "back_to_subs": "返回订阅",
+    "back_to_history": "返回历史",
+    "up_search_hint": "搜索这位 UP 主的影片"
+  },
+  "subs": {
+    "title": "订阅",
+    "sync": "同步 B 站订阅",
+    "bili_section": "B 站订阅（Cookie）",
+    "local_section": "本机订阅",
+    "idle": "尚未同步",
+    "syncing": "同步中…",
+    "synced": "已同步 {n} 位",
+    "sync_fail": "同步失败：{msg}",
+    "no_cookie": "尚未设置 Cookie 或未登录，按右上「同步 B 站订阅」读取",
+    "empty": "还没有订阅，在 UP 主影片列表按「＋」即可订阅",
+    "added": "已订阅该 UP 主",
+    "removed": "已取消订阅",
+    "add_hint": "订阅此 UP 主",
+    "remove_hint": "取消订阅此 UP 主"
+  },
+  "history": {
+    "title": "历史",
+    "empty": "尚无观看记录",
+    "total": "共 {n} 笔 · 最多 60 笔，最旧自动淘汰",
+    "count": "{n} / 60",
+    "clear": "清空历史",
+    "clear_confirm": "再按一次确认清空",
+    "cleared": "已清空观看历史",
+    "remove": "从历史移除"
   },
   "settings": {
     "title": "设置",
@@ -65,6 +97,8 @@
     "failed_return": "播放失败，已返回列表",
     "cannot_play": "这部影片我们无法播放（可能为会员限定或没有可用串流）",
     "restored": "已还原上次搜索结果",
+    "libmpv_warn": "内部播放器不可用：{msg}，请在设置检查 libmpv",
+    "libmpv_unknown": "未知原因",
     "pause": "暂停",
     "resume": "播放",
     "back": "返回列表"

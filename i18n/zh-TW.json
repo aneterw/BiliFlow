@@ -5,6 +5,8 @@
   },
   "nav": {
     "home": "首頁",
+    "subs": "訂閱",
+    "history": "歷史",
     "settings": "設定"
   },
   "home": {
@@ -24,7 +26,37 @@
     "pubdate": "公開日期",
     "views": "播放",
     "click_play": "點擊播放",
-    "back_to_search": "返回關鍵字搜尋結果"
+    "back_to_search": "返回關鍵字搜尋結果",
+    "back_to_empty": "返回首頁（無可還原結果）",
+    "back_to_subs": "返回訂閱",
+    "back_to_history": "返回歷史",
+    "up_search_hint": "搜尋這位 UP 主的影片"
+  },
+  "subs": {
+    "title": "訂閱",
+    "sync": "同步 B 站訂閱",
+    "bili_section": "B 站訂閱（Cookie）",
+    "local_section": "本機訂閱",
+    "idle": "尚未同步",
+    "syncing": "同步中…",
+    "synced": "已同步 {n} 位",
+    "sync_fail": "同步失敗：{msg}",
+    "no_cookie": "尚未設定 Cookie 或未登入，按右上「同步 B 站訂閱」讀取",
+    "empty": "還沒有訂閱，在 UP 主影片列表按「＋」即可訂閱",
+    "added": "已訂閱該 UP 主",
+    "removed": "已取消訂閱",
+    "add_hint": "訂閱此 UP 主",
+    "remove_hint": "取消訂閱此 UP 主"
+  },
+  "history": {
+    "title": "歷史",
+    "empty": "尚無觀看紀錄",
+    "total": "共 {n} 筆 · 最多 60 筆，最舊自動淘汰",
+    "count": "{n} / 60",
+    "clear": "清空歷史",
+    "clear_confirm": "再按一次確認清空",
+    "cleared": "已清空觀看歷史",
+    "remove": "從歷史移除"
   },
   "settings": {
     "title": "設定",
@@ -65,6 +97,8 @@
     "failed_return": "播放失敗，已返回列表",
     "cannot_play": "這部影片我們無法播放（可能為會員限定或沒有可用串流）",
     "restored": "已還原上次搜尋結果",
+    "libmpv_warn": "內部播放器不可用：{msg}，請在設定檢查 libmpv",
+    "libmpv_unknown": "未知原因",
     "pause": "暫停",
     "resume": "播放",
     "back": "返回列表"

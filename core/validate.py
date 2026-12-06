@@ -501,13 +501,6 @@ def validate_libmpv(path: str) -> dict:
         import ctypes
 
         ctypes.WinDLL(real)
-        return {
-            "ok": True,
-            "kind": "libmpv",
-            "message": "libmpv DLL 有效（已載入）",
-            "path": real,
-            "version": "",
-        }
     except OSError as e:
         # PE 存在但載入失敗（可能缺依賴）→ 回報失敗
         return {
@@ -517,6 +510,32 @@ def validate_libmpv(path: str) -> dict:
             "path": real,
             "version": "",
         }
+
+    # 第二關：與「實際播放」同一條路徑 —— import mpv（python-mpv 綁定）也要成功，
+    # 否則設定測試說可用、按下播放卻報錯（兩關都過才算真的可用）。
+    try:
+        from . import libmpv_player
+
+        ready = libmpv_player.available()
+        err = "" if ready else (libmpv_player.load_error() or "未知原因")
+    except Exception as e:  # noqa: BLE001
+        ready = False
+        err = str(e)
+    if not ready:
+        return {
+            "ok": False,
+            "kind": "libmpv",
+            "message": f"DLL 已載入，但播放綁定失敗：{err[:160]}",
+            "path": real,
+            "version": "",
+        }
+    return {
+        "ok": True,
+        "kind": "libmpv",
+        "message": "libmpv 可用（DLL 與播放綁定皆通過）",
+        "path": real,
+        "version": "",
+    }
 
 
 def validate_path(kind: str, path: str, probe: bool = True) -> dict:

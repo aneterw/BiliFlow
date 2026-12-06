@@ -55,13 +55,22 @@ function applyI18n(root = document) {
 }
 
 /* ---------- 導覽 ---------- */
+function switchPage(page) {
+  $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+  $$(".page").forEach((p) => p.classList.toggle("active", p.id === `page-${page}`));
+  if (page === "subs") renderSubsPage();
+  if (page === "history") renderHistoryPage();
+}
+
+function activePageId() {
+  const el = document.querySelector(".page.active");
+  if (!el || !el.id || !el.id.startsWith("page-")) return "home";
+  return el.id.slice(5);
+}
+
 function bindNav() {
   $$(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const page = btn.dataset.page;
-      $$(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      $$(".page").forEach((p) => p.classList.toggle("active", p.id === `page-${page}`));
-    });
+    btn.addEventListener("click", () => switchPage(btn.dataset.page));
   });
 }
 
@@ -267,8 +276,12 @@ async function onLanguageChange() {
   fillSearchBar();
   renderThemeGrid();
   updateUpBackBtn();
+  updateUpSubBtn();
   // 若首頁已有結果，重渲染以更新按鈕文案
   if (lastVideos.length) renderVideos(lastVideos);
+  // 訂閱/歷史頁若正在顯示，重新套用動態文案
+  if ($("#page-subs")?.classList.contains("active")) renderLocalSubs();
+  if ($("#page-history")?.classList.contains("active")) renderHistoryPage();
 }
 
 /* ---------- 狀態列 ---------- */
@@ -295,6 +308,106 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+function createVideoCard(v, idx, { deletable = false } = {}) {
+  const card = document.createElement("article");
+  card.className = "video-card glass";
+  card.tabIndex = 0;
+  card.dataset.bvid = v.bvid || "";
+  card.dataset.url = v.url || "";
+  card.style.animationDelay = `${Math.min(idx * 30, 400)}ms`;
+
+  const pic = escapeHtml(v.pic || "");
+  const title = escapeHtml(v.title || "");
+  const dur = escapeHtml(v.duration || "00:00");
+  const pub = escapeHtml(v.pubdate || "");
+  const author = escapeHtml(v.author || "");
+  const views = formatViews(v.view);
+  const url = escapeHtml(v.url || "");
+
+  card.innerHTML = `
+    <div class="thumb">
+      ${pic ? `<img src="${pic}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="thumb-fallback"></div>`}
+      <span class="dur-badge">${dur}</span>
+      <span class="play-hint">${t("home.click_play", "點擊播放")}</span>
+      <div class="thumb-shine"></div>
+    </div>
+    <div class="meta">
+      <h3 class="v-title" title="${title}">${title}</h3>
+      <div class="v-sub">
+        <span class="v-author" data-mid="${escapeHtml(String(v.mid ?? ""))}" data-author="${author}" title="${t("home.up_search_hint", "搜尋這位 UP 主的影片")}">${author}</span>
+        <span class="v-views">▶ ${views}</span>
+      </div>
+      <div class="v-foot">
+        <time class="v-pub">${pub}</time>
+        ${deletable ? `<button type="button" class="hist-del" title="${t("history.remove", "從歷史移除")}">✕</button>` : ""}
+        <button class="copy-url" data-url="${url}" title="${url}">🔗</button>
+      </div>
+      <div class="v-url" title="${url}">${url}</div>
+    </div>
+  `;
+
+  // 點擊卡片 → 播放（Phase 3/5 接真播放）
+  card.addEventListener("click", (e) => {
+    if (e.target.closest(".copy-url")) return;
+    if (e.target.closest(".hist-del")) return;
+    playVideo(v);
+  });
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") playVideo(v);
+  });
+
+  // 點 UP 主 → 列出他的投稿影片
+  const authorEl = card.querySelector(".v-author");
+  if (authorEl) {
+    authorEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const mid = authorEl.dataset.mid;
+      const name = authorEl.dataset.author || "";
+      if (mid) {
+        // 從歷史/訂閱等頁面點作者名也要先回首頁（doUpSearch 只更新清單、不切頁）
+        const from = activePageId();
+        switchPage("home");
+        doUpSearch(mid, name, 2, from);
+      }
+    });
+  }
+
+  // 複製網址
+  const copyBtn = card.querySelector(".copy-url");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const u = copyBtn.dataset.url || "";
+      try {
+        await navigator.clipboard.writeText(u);
+        copyBtn.textContent = "✅";
+        setTimeout(() => (copyBtn.textContent = "🔗"), 1200);
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  // 歷史：單條刪除
+  if (deletable) {
+    const delBtn = card.querySelector(".hist-del");
+    if (delBtn) {
+      delBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          const a = api();
+          if (a?.remove_watch_history) await a.remove_watch_history(v.bvid);
+        } catch (err) {
+          /* ignore */
+        }
+        renderHistoryPage();
+      });
+    }
+  }
+
+  return card;
+}
+
 function renderVideos(videos) {
   const grid = $("#video-grid");
   grid.innerHTML = "";
@@ -312,77 +425,7 @@ function renderVideos(videos) {
   );
 
   videos.forEach((v, idx) => {
-    const card = document.createElement("article");
-    card.className = "video-card glass";
-    card.tabIndex = 0;
-    card.dataset.bvid = v.bvid || "";
-    card.dataset.url = v.url || "";
-    card.style.animationDelay = `${Math.min(idx * 30, 400)}ms`;
-
-    const pic = escapeHtml(v.pic || "");
-    const title = escapeHtml(v.title || "");
-    const dur = escapeHtml(v.duration || "00:00");
-    const pub = escapeHtml(v.pubdate || "");
-    const author = escapeHtml(v.author || "");
-    const views = formatViews(v.view);
-    const url = escapeHtml(v.url || "");
-
-    card.innerHTML = `
-      <div class="thumb">
-        ${pic ? `<img src="${pic}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="thumb-fallback"></div>`}
-        <span class="dur-badge">${dur}</span>
-        <span class="play-hint">${t("home.click_play", "點擊播放")}</span>
-        <div class="thumb-shine"></div>
-      </div>
-      <div class="meta">
-        <h3 class="v-title" title="${title}">${title}</h3>
-        <div class="v-sub">
-          <span class="v-author" data-mid="${escapeHtml(String(v.mid ?? ""))}" data-author="${author}" title="${t("home.up_search_hint", "搜尋這位 UP 主的影片")}">${author}</span>
-          <span class="v-views">▶ ${views}</span>
-        </div>
-        <div class="v-foot">
-          <time class="v-pub">${pub}</time>
-          <button class="copy-url" data-url="${url}" title="${url}">🔗</button>
-        </div>
-        <div class="v-url" title="${url}">${url}</div>
-      </div>
-    `;
-
-    // 點擊卡片 → 播放（Phase 3/5 接真播放）
-    card.addEventListener("click", (e) => {
-      if (e.target.closest(".copy-url")) return;
-      playVideo(v);
-    });
-    card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") playVideo(v);
-    });
-
-    grid.appendChild(card);
-  });
-
-  // 點 UP 主 → 列出他的投稿影片
-  grid.querySelectorAll(".v-author").forEach((el) => {
-    el.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const mid = el.dataset.mid;
-      const name = el.dataset.author || "";
-      if (mid) doUpSearch(mid, name);
-    });
-  });
-
-  // 複製網址
-  grid.querySelectorAll(".copy-url").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      const u = btn.dataset.url || "";
-      try {
-        await navigator.clipboard.writeText(u);
-        btn.textContent = "✅";
-        setTimeout(() => (btn.textContent = "🔗"), 1200);
-      } catch {
-        /* ignore */
-      }
-    });
+    grid.appendChild(createVideoCard(v, idx));
   });
 }
 
@@ -425,6 +468,12 @@ async function playVideo(v) {
   try {
     const res = await a.play_video(v.bvid, rect);
     if (res && res.ok) {
+      // 記入觀看歷史（fire-and-forget，上限 60、FIFO）
+      try {
+        a.add_watch_history(v);
+      } catch (e) {
+        /* ignore */
+      }
       const h = res.video_info?.height;
       const info = h ? `${h}p` : "";
       const ac = res.audio_info?.acodec ? ` + ${res.audio_info.acodec}` : "";
@@ -724,25 +773,66 @@ window.addEventListener("resize", () => {
 
 let lastVideos = [];
 
-/* ---------- UP 主列表返回鍵（回到關鍵字搜尋結果） ---------- */
+/* ---------- UP 主列表返回鍵（回到關鍵字搜尋結果／來源頁） ---------- */
 let prevSearchVideos = null;
 let prevSearchKeyword = "";
 let listEpoch = 0;
+let upOriginPage = "home"; // 返回鍵的來源頁（subs / history / home）
+
+function resetHomeList() {
+  lastVideos = [];
+  config.keyword = "";
+  const grid = $("#video-grid");
+  if (grid) grid.innerHTML = "";
+  const kw = $("#keyword-input");
+  if (kw) kw.value = "";
+  setStatus(t("home.empty", "輸入關鍵字後按「搜尋」"), "idle");
+}
 
 function updateUpBackBtn() {
   const btn = $("#up-back-btn");
   if (!btn) return;
-  btn.hidden = !prevSearchVideos;
-  const label = t("home.back_to_search", "返回關鍵字搜尋結果");
+  // 只要在 UP 主列表（有目標 UP 或有可還原的搜尋結果）就顯示
+  btn.hidden = !(currentUp || prevSearchVideos);
+  const label = prevSearchVideos?.length
+    ? t("home.back_to_search", "返回關鍵字搜尋結果")
+    : upOriginPage === "subs"
+      ? t("home.back_to_subs", "返回訂閱")
+      : upOriginPage === "history"
+        ? t("home.back_to_history", "返回歷史")
+        : t("home.back_to_empty", "返回首頁（無可還原結果）");
   btn.title = label;
   btn.setAttribute("aria-label", label);
 }
 
 function backToSearchResults() {
   listEpoch++;
-  if (!prevSearchVideos || !prevSearchVideos.length) {
+  currentUp = null;
+  updateUpSubBtn();
+  const origin = upOriginPage;
+  upOriginPage = "home";
+
+  if (origin && origin !== "home") {
+    // 來源是訂閱/歷史頁 → 回到該頁；首頁先還原進入前的畫面（無則清空）
+    if (prevSearchVideos && prevSearchVideos.length) {
+      lastVideos = prevSearchVideos;
+      if (prevSearchKeyword) config.keyword = prevSearchKeyword;
+      renderVideos(lastVideos);
+    } else {
+      resetHomeList();
+    }
     prevSearchVideos = null;
     prevSearchKeyword = "";
+    switchPage(origin);
+    updateUpBackBtn();
+    return;
+  }
+
+  if (!prevSearchVideos || !prevSearchVideos.length) {
+    // 沒有可還原的搜尋結果（如還原的 UP 清單、直接進 UP 列表）→ 清空回初始狀態
+    prevSearchVideos = null;
+    prevSearchKeyword = "";
+    resetHomeList();
     updateUpBackBtn();
     return;
   }
@@ -759,6 +849,70 @@ function bindUpBackBtn() {
   if (!btn) return;
   btn.addEventListener("click", backToSearchResults);
   updateUpBackBtn();
+}
+
+/* ---------- 訂閱鈕（UP 主列表：＋訂閱 / ✓已訂閱，再按取消） ---------- */
+let currentUp = null;   // 目前 UP 主列表 {mid, name}
+let localSubs = [];     // 本機訂閱快取
+
+async function loadLocalSubs() {
+  try {
+    const a = api();
+    if (a?.get_subscriptions) localSubs = (await a.get_subscriptions()) || [];
+  } catch (e) {
+    localSubs = [];
+  }
+}
+
+function isSubscribed(mid) {
+  const m = String(mid ?? "");
+  return localSubs.some((s) => String(s.mid) === m);
+}
+
+function updateUpSubBtn() {
+  const btn = $("#up-sub-btn");
+  if (!btn) return;
+  btn.hidden = !currentUp;
+  if (!currentUp) return;
+  const on = isSubscribed(currentUp.mid);
+  btn.classList.toggle("subscribed", on);
+  const label = on
+    ? t("subs.remove_hint", "取消訂閱此 UP 主")
+    : t("subs.add_hint", "訂閱此 UP 主");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+  const plus = btn.querySelector(".sub-plus");
+  const check = btn.querySelector(".sub-check");
+  if (plus) plus.style.display = on ? "none" : "";
+  if (check) check.style.display = on ? "" : "none";
+}
+
+async function toggleUpSubscription() {
+  const a = api();
+  if (!a || !currentUp) return;
+  const mid = currentUp.mid;
+  const name = currentUp.name || "";
+  try {
+    if (isSubscribed(mid)) {
+      const res = await a.remove_subscription(mid);
+      localSubs = (res && res.subs) || localSubs;
+      showPlayToast(t("subs.removed", "已取消訂閱"), "ok");
+    } else {
+      const res = await a.add_subscription(mid, name);
+      localSubs = (res && res.subs) || (await a.get_subscriptions()) || [];
+      showPlayToast(t("subs.added", "已訂閱該 UP 主"), "ok");
+    }
+  } catch (e) {
+    showPlayToast(String(e), "err");
+  }
+  updateUpSubBtn();
+}
+
+function bindUpSubBtn() {
+  const btn = $("#up-sub-btn");
+  if (!btn) return;
+  btn.addEventListener("click", toggleUpSubscription);
+  updateUpSubBtn();
 }
 
 /* ---------- 播放/暫停圖示 ---------- */
@@ -792,17 +946,24 @@ function bindSearch() {
   });
 }
 
-async function doUpSearch(mid, author, pages = 2) {
+async function doUpSearch(mid, author, pages = 2, origin = null) {
   const a = api();
   if (!a?.search_up || !mid) return;
   const btn = $("#btn-search");
   const epoch = ++listEpoch;
+
+  // 返回目標頁：來源頁（訂閱/歷史）；在 UP 列表內再點作者則沿用原目標
+  if (origin && origin !== "home") upOriginPage = origin;
+  else if (!currentUp) upOriginPage = "home";
 
   // 進入 UP 主列表前，記住目前的關鍵字搜尋結果，供返回鍵還原
   if (!prevSearchVideos && lastVideos.length && !(config.keyword || "").startsWith("UP:")) {
     prevSearchVideos = lastVideos;
     prevSearchKeyword = config.keyword || "";
   }
+  // 一開始就設定目標 UP：＋鍵與返回鍵在載入期間即顯示，失敗也保留
+  currentUp = { mid: String(mid), name: author || String(mid) };
+  updateUpSubBtn();
   updateUpBackBtn();
 
   btn.disabled = true;
@@ -817,6 +978,8 @@ async function doUpSearch(mid, author, pages = 2) {
       lastVideos = res.videos;
       renderVideos(res.videos);
       config.keyword = author ? `UP:${author}` : `UP:${mid}`;
+      currentUp = { mid: String(mid), name: res.up_name || author || String(mid) };
+      updateUpSubBtn();
       setStatus(
         `UP：${res.up_name || author || mid} · ${res.videos.length} 條 · ${t("home.done_hint", "完成")}`,
         "ok"
@@ -851,6 +1014,9 @@ async function doSearch() {
   const epoch = ++listEpoch;
   prevSearchVideos = null;
   prevSearchKeyword = "";
+  currentUp = null;
+  upOriginPage = "home";
+  updateUpSubBtn();
   updateUpBackBtn();
 
   btn.disabled = true;
@@ -998,6 +1164,189 @@ function bindBrowseButtons() {
   });
 }
 
+/* ---------- 訂閱頁 ---------- */
+let biliSubs = [];
+let biliSynced = false;
+let biliSyncing = false;
+
+function upCell(item) {
+  const cell = document.createElement("button");
+  cell.type = "button";
+  cell.className = "up-cell";
+  const mid = String(item.mid ?? "");
+  const name = item.name || "";
+  const face = item.face || "";
+  const initial = (name || "?").trim().slice(0, 1);
+  cell.innerHTML = `
+    <span class="up-avatar">${
+      face
+        ? `<img src="${escapeHtml(face)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
+        : escapeHtml(initial)
+    }</span>
+    <span class="up-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>`;
+  cell.addEventListener("click", () => {
+    if (!mid) return;
+    const from = activePageId();
+    switchPage("home");
+    doUpSearch(mid, name, 2, from);
+  });
+  return cell;
+}
+
+function renderUpGrid(grid, items) {
+  grid.innerHTML = "";
+  items.forEach((it) => grid.appendChild(upCell(it)));
+}
+
+function renderLocalSubs() {
+  const grid = $("#local-subs-grid");
+  if (!grid) return;
+  renderUpGrid(grid, localSubs);
+  const empty = $("#local-subs-empty");
+  if (empty) empty.hidden = localSubs.length > 0;
+  const st = $("#local-subs-status");
+  if (st) st.textContent = localSubs.length ? `${localSubs.length}` : "";
+}
+
+function renderBiliSubs() {
+  const grid = $("#bili-subs-grid");
+  if (!grid) return;
+  renderUpGrid(grid, biliSubs);
+  const empty = $("#bili-subs-empty");
+  if (empty) empty.hidden = biliSubs.length > 0;
+}
+
+async function syncBiliSubs(force = false) {
+  const a = api();
+  const status = $("#bili-subs-status");
+  const btn = $("#btn-sync-subs");
+  if (!a?.get_bili_subscriptions) return;
+  if (biliSyncing) return;
+  if (biliSynced && !force) return; // 本次會話已同步過，不再自動重抓
+  biliSyncing = true;
+  if (btn) btn.disabled = true;
+  if (status) status.textContent = t("subs.syncing", "同步中…");
+  try {
+    const res = await a.get_bili_subscriptions();
+    if (res && res.ok) {
+      biliSubs = res.subs || [];
+      biliSynced = true;
+      renderBiliSubs();
+      if (status) {
+        status.textContent = t("subs.synced", "已同步 {n} 位")
+          .replace("{n}", biliSubs.length);
+      }
+    } else {
+      biliSubs = [];
+      renderBiliSubs();
+      const code = res && res.message;
+      const msg =
+        code === "no_cookie" || code === "not_logged_in"
+          ? t("subs.no_cookie", "尚未設定 Cookie 或未登入")
+          : t("subs.sync_fail", "同步失敗：{msg}").replace(
+              "{msg}",
+              (res && res.message) || ""
+            );
+      if (status) status.textContent = msg;
+      const empty = $("#bili-subs-empty");
+      if (empty) empty.hidden = false;
+    }
+  } catch (e) {
+    if (status) {
+      status.textContent = t("subs.sync_fail", "同步失敗：{msg}").replace(
+        "{msg}",
+        String(e)
+      );
+    }
+  } finally {
+    biliSyncing = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function renderSubsPage() {
+  await loadLocalSubs();
+  renderLocalSubs();
+  syncBiliSubs(); // 首次進入自動同步，之後按鈕手動刷新
+}
+
+function bindSubsPage() {
+  $("#btn-sync-subs")?.addEventListener("click", () => syncBiliSubs(true));
+}
+
+/* ---------- 歷史頁 ---------- */
+async function renderHistoryPage() {
+  let items = [];
+  try {
+    const a = api();
+    if (a?.get_watch_history) items = (await a.get_watch_history()) || [];
+  } catch (e) {
+    items = [];
+  }
+
+  const grid = $("#history-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  const n = items.length;
+  const countEl = $("#history-count");
+  if (countEl) {
+    countEl.textContent = n
+      ? t("history.count", "{n} / 60").replace("{n}", String(n))
+      : "";
+  }
+  const clearBtn = $("#btn-clear-history");
+  if (clearBtn) {
+    clearBtn.disabled = n === 0;
+    clearBtn.textContent = t("history.clear", "清空歷史");
+    clearBtn.dataset.armed = ""; // 重設兩段式確認
+  }
+  const bar = $("#history-status");
+  const statusText = $("#history-status-text");
+  if (statusText) {
+    statusText.textContent = n
+      ? t("history.total", "共 {n} 筆 · 最多 60 筆，最舊自動淘汰").replace(
+          "{n}",
+          String(n)
+        )
+      : t("history.empty", "尚無觀看紀錄");
+  }
+  if (bar) bar.dataset.tone = n ? "ok" : "idle";
+
+  items.forEach((v, idx) => {
+    grid.appendChild(createVideoCard(v, idx, { deletable: true }));
+  });
+}
+
+function bindHistoryPage() {
+  const btn = $("#btn-clear-history");
+  if (!btn) return;
+  let armTimer = null;
+  btn.addEventListener("click", async () => {
+    if (btn.dataset.armed !== "1") {
+      // pywebview 的 confirm() 不可靠 → 兩段式確認
+      btn.dataset.armed = "1";
+      btn.textContent = t("history.clear_confirm", "再按一次確認清空");
+      clearTimeout(armTimer);
+      armTimer = setTimeout(() => {
+        btn.dataset.armed = "";
+        btn.textContent = t("history.clear", "清空歷史");
+      }, 3000);
+      return;
+    }
+    clearTimeout(armTimer);
+    btn.dataset.armed = "";
+    try {
+      const a = api();
+      if (a?.clear_watch_history) await a.clear_watch_history();
+    } catch (e) {
+      /* ignore */
+    }
+    renderHistoryPage();
+    showPlayToast(t("history.cleared", "已清空觀看歷史"), "ok");
+  });
+}
+
 /* ---------- 啟動 ---------- */
 async function boot() {
   await waitForApi();
@@ -1020,6 +1369,10 @@ async function boot() {
   bindSearch();
   bindKeywordHistory();
   bindUpBackBtn();
+  bindUpSubBtn();
+  bindSubsPage();
+  bindHistoryPage();
+  loadLocalSubs().then(() => updateUpSubBtn());
   loadKwHistory();
   bindBrowseButtons();
   bindPlayerSlotControls();
@@ -1059,10 +1412,41 @@ async function boot() {
         if (pg) pg.value = last.pages;
       }
       renderVideos(last.videos);
+      // 還原的是 UP 主清單（keyword: UP:xxx）→ 立即設定目標，＋鍵/返回鍵一開就可用
+      const kwLast = last.keyword || "";
+      if (kwLast.startsWith("UP:")) {
+        const v0 = (last.videos[0] || {});
+        currentUp = {
+          mid: String(v0.mid ?? ""),
+          name: v0.author || kwLast.slice(3),
+        };
+        if (!currentUp.mid) currentUp = null;
+        updateUpSubBtn();
+        updateUpBackBtn();
+      }
       showPlayToast(t("player.restored", "已還原上次搜尋結果"), "ok");
     }
   } catch (e) {
     console.warn("restore last results failed", e);
+  }
+
+  // 內部播放器背景檢查：與實際播放同一條路徑（import mpv），不可用時啟動即警示
+  if ((config.player || "mpv") === "internal") {
+    try {
+      const st = await a.get_libmpv_status();
+      if (st && !st.ready) {
+        const reason = st.error || t("player.libmpv_unknown", "未知原因");
+        showPlayToast(
+          t("player.libmpv_warn", "內部播放器不可用：{msg}，請在設定檢查 libmpv").replace(
+            "{msg}",
+            reason
+          ),
+          "err"
+        );
+      }
+    } catch (e) {
+      console.warn("libmpv boot check failed", e);
+    }
   }
 
   // 設定事件

@@ -57,6 +57,7 @@ _DLL_CANDIDATES = [
 
 _mpv_mod = None
 _mpv_path: str | None = None
+_load_error: str | None = None
 _load_lock = threading.Lock()
 
 # 隱藏子視窗（保留相容；force_window 模式不依賴它）
@@ -131,31 +132,61 @@ def find_libmpv_dll(configured: str | None = None) -> str | None:
     return None
 
 
+def load_error() -> str:
+    """最近一次 mpv 載入失敗的真實原因（成功後清空）。"""
+    return _load_error or ""
+
+
+def _log_load_error(msg: str) -> None:
+    """mpv 載入失敗原因落盤（與 log_ui 同檔）。"""
+    try:
+        path = app_path("mpv_debug.log")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] mpv 載入失敗：{msg}\n")
+    except Exception:
+        pass
+
+
 def _ensure_mpv() -> tuple[object | None, str | None]:
-    global _mpv_mod, _mpv_path
+    global _mpv_mod, _mpv_path, _load_error
     with _load_lock:
         if _mpv_mod is not None:
             return _mpv_mod, _mpv_path
         dll = find_libmpv_dll()
         if not dll:
+            _load_error = "找不到 libmpv-2.dll，請在設定中指定路徑"
             return None, None
         dll_dir = os.path.dirname(os.path.abspath(dll))
         path_env = os.environ.get("PATH", "")
         if dll_dir.lower() not in path_env.lower():
             os.environ["PATH"] = dll_dir + os.pathsep + path_env
+        win_err = ""
         try:
             import ctypes
 
             ctypes.WinDLL(dll)
-        except OSError:
-            pass
+        except OSError as e:
+            # 記錄但不放棄：mpv.py 自己會再載一次
+            win_err = str(e)
         try:
             import mpv  # noqa: PLC0415
 
             _mpv_mod = mpv
             _mpv_path = dll
+            _load_error = None
             return _mpv_mod, _mpv_path
-        except Exception:
+        except Exception as e:
+            # 不再靜默吞掉：保留真實原因供播放/測試回報
+            if isinstance(e, ModuleNotFoundError):
+                _load_error = (
+                    "缺少 Python 套件 mpv（請執行 python -m pip install mpv）"
+                    f" — {e}"
+                )
+            else:
+                _load_error = f"libmpv 載入失敗：{e}"
+            if win_err:
+                _load_error += f"（WinDLL: {win_err}）"
+            _log_load_error(_load_error)
             return None, None
 
 
@@ -642,7 +673,10 @@ class _InternalPlayer:
     ) -> dict:
         mod, dll = _ensure_mpv()
         if mod is None:
-            return {"ok": False, "message": "找不到 libmpv-2.dll，請在設定中指定路徑"}
+            return {
+                "ok": False,
+                "message": _load_error or "找不到 libmpv-2.dll，請在設定中指定路徑",
+            }
 
         # 換片：先停舊的（非自等、不 join）
         if self._thread and self._thread.is_alive():
