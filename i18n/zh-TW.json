@@ -23,7 +23,8 @@
     "duration": "時長",
     "pubdate": "公開日期",
     "views": "播放",
-    "click_play": "點擊播放"
+    "click_play": "點擊播放",
+    "back_to_search": "返回關鍵字搜尋結果"
   },
   "settings": {
     "title": "設定",

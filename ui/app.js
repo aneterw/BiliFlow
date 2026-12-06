@@ -266,6 +266,7 @@ async function onLanguageChange() {
   applyI18n();
   fillSearchBar();
   renderThemeGrid();
+  updateUpBackBtn();
   // 若首頁已有結果，重渲染以更新按鈕文案
   if (lastVideos.length) renderVideos(lastVideos);
 }
@@ -723,6 +724,43 @@ window.addEventListener("resize", () => {
 
 let lastVideos = [];
 
+/* ---------- UP 主列表返回鍵（回到關鍵字搜尋結果） ---------- */
+let prevSearchVideos = null;
+let prevSearchKeyword = "";
+let listEpoch = 0;
+
+function updateUpBackBtn() {
+  const btn = $("#up-back-btn");
+  if (!btn) return;
+  btn.hidden = !prevSearchVideos;
+  const label = t("home.back_to_search", "返回關鍵字搜尋結果");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+}
+
+function backToSearchResults() {
+  listEpoch++;
+  if (!prevSearchVideos || !prevSearchVideos.length) {
+    prevSearchVideos = null;
+    prevSearchKeyword = "";
+    updateUpBackBtn();
+    return;
+  }
+  lastVideos = prevSearchVideos;
+  if (prevSearchKeyword) config.keyword = prevSearchKeyword;
+  renderVideos(lastVideos);
+  prevSearchVideos = null;
+  prevSearchKeyword = "";
+  updateUpBackBtn();
+}
+
+function bindUpBackBtn() {
+  const btn = $("#up-back-btn");
+  if (!btn) return;
+  btn.addEventListener("click", backToSearchResults);
+  updateUpBackBtn();
+}
+
 /* ---------- 播放/暫停圖示 ---------- */
 function setPlayPauseIcon(paused) {
   const btn = $("#player-slot-playpause");
@@ -754,10 +792,18 @@ function bindSearch() {
   });
 }
 
-async function doUpSearch(mid, author, pages = 1) {
+async function doUpSearch(mid, author, pages = 2) {
   const a = api();
   if (!a?.search_up || !mid) return;
   const btn = $("#btn-search");
+  const epoch = ++listEpoch;
+
+  // 進入 UP 主列表前，記住目前的關鍵字搜尋結果，供返回鍵還原
+  if (!prevSearchVideos && lastVideos.length && !(config.keyword || "").startsWith("UP:")) {
+    prevSearchVideos = lastVideos;
+    prevSearchKeyword = config.keyword || "";
+  }
+  updateUpBackBtn();
 
   btn.disabled = true;
   btn.textContent = t("home.loading", "搜尋中…");
@@ -766,6 +812,7 @@ async function doUpSearch(mid, author, pages = 1) {
 
   try {
     const res = await a.search_up(mid, pages);
+    if (epoch !== listEpoch) return; // 期間已按返回或重新搜尋，丟棄過期結果
     if (res && res.ok && res.videos && res.videos.length > 0) {
       lastVideos = res.videos;
       renderVideos(res.videos);
@@ -801,6 +848,11 @@ async function doSearch() {
     return;
   }
 
+  const epoch = ++listEpoch;
+  prevSearchVideos = null;
+  prevSearchKeyword = "";
+  updateUpBackBtn();
+
   btn.disabled = true;
   btn.textContent = t("home.loading", "搜尋中…");
   setStatus(`「${keyword}」 · ${pages} 頁（${t("home.pages_short", "每頁約 17 部影片")}） · ${t("home.loading", "搜尋中…")}`, "busy");
@@ -808,6 +860,7 @@ async function doSearch() {
 
   try {
     const res = await a.search_videos(keyword, pages);
+    if (epoch !== listEpoch) return; // 期間已切換列表，丟棄過期結果
     if (res && res.ok && res.videos && res.videos.length > 0) {
       lastVideos = res.videos;
       renderVideos(res.videos);
@@ -966,6 +1019,7 @@ async function boot() {
   bindNav();
   bindSearch();
   bindKeywordHistory();
+  bindUpBackBtn();
   loadKwHistory();
   bindBrowseButtons();
   bindPlayerSlotControls();

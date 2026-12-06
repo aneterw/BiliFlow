@@ -23,7 +23,8 @@
     "duration": "Duration",
     "pubdate": "Published",
     "views": "Views",
-    "click_play": "Click to play"
+    "click_play": "Click to play",
+    "back_to_search": "Back to keyword search results"
   },
   "settings": {
     "title": "Settings",
