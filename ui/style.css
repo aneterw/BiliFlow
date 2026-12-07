@@ -323,13 +323,13 @@ body.playing #page-home {
   margin: 0;
 }
 
-/* ---------- 搜尋列（加大玻璃膠囊 + 圖示鈕） ---------- */
+/* ---------- 搜尋列（玻璃膠囊 + 圖示鈕，置中於標題列） ---------- */
 .search-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1 1 auto; /* 橫向佔滿 h1 右側空間 → 搜尋框更長 */
-  min-width: 260px;
+  width: 100%; /* 填滿置中欄位（約整行 36% → 比原本短約 60%） */
+  min-width: 220px;
 }
 
 .field.grow {
@@ -429,8 +429,22 @@ body.playing #page-home {
   animation: spin 0.9s linear infinite;
 }
 
+/* 首頁標題列：三欄網格，搜尋列（框+鈕）置中於整行、h1 靠左 */
 #page-home .page-head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 36%) 1fr;
+  align-items: center;
   padding-bottom: 26px;
+}
+
+#page-home .page-head h1 {
+  grid-column: 1;
+  justify-self: start;
+}
+
+#page-home .page-head .search-bar {
+  grid-column: 2;
+  justify-self: center;
 }
 
 /* 關鍵字歷史下拉 */
