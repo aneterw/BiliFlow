@@ -6,7 +6,7 @@
 
 **搜尋 B 站影片，一鍵流暢播放** ｜ **Search Bilibili videos, play instantly**
 
-[![Version](https://img.shields.io/badge/version-0.5.4-blue)](https://github.com/aneterw/BiliFlow/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.5.5-blue)](https://github.com/aneterw/BiliFlow/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey)](#安裝)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-green)](#從原始碼執行)
 [![GUI](https://img.shields.io/badge/GUI-pywebview%20%2B%20WebView2-orange)](https://pywebview.flow.dev)
@@ -136,7 +136,7 @@ BiliFlow is a Windows desktop app for searching and playing Bilibili videos. Bui
 3. Follow the wizard — **no administrator rights required** (installs to your user folder)
 4. Desktop and Start Menu shortcuts are created automatically
 
-> The installer bundles libmpv-2.dll, ffmpeg / ffprobe — **no Python or other dependencies needed**.
+> The installer bundles libmpv-2.dll — **no Python or other dependencies needed**.
 > WebView2 Runtime (built into Win11) is auto-installed if missing.
 
 ### Uninstall
@@ -151,7 +151,7 @@ BiliFlow is a Windows desktop app for searching and playing Bilibili videos. Bui
 
 ### Running from Source
 
-Requirements: Windows 10/11, Python 3.11+, ffmpeg (on PATH or in the project root)
+Requirements: Windows 10/11, Python 3.11+
 
 ```bash
 pip install pywebview yt-dlp requests pythonnet
@@ -165,8 +165,7 @@ python main.py        # or run BiliFlow.bat (silent launch, no console)
 pip install pyinstaller
 pyinstaller --noconfirm BiliFlow.spec
 
-# 2. Put ffmpeg.exe / ffprobe.exe into the staging\ folder
-# 3. Compile the installer with Inno Setup (winget install JRSoftware.InnoSetup)
+# 2. Compile the installer with Inno Setup (winget install JRSoftware.InnoSetup)
 ISCC.exe installer.iss
 # Output: dist\BiliFlowSetup-{version}.exe
 ```

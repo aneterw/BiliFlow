@@ -708,8 +708,6 @@ class _InternalPlayer:
         self._mpv_hwnd = None
 
         # 共用選項：分開設 user-agent/referrer（勿用 http_header_fields）
-        # ytdl=no 關鍵：DLL 內建 ytdl_hook 會用無 Referer 的請求預探 URL，
-        # bilibili 簽名 URL 一律 403 → loadfile 被中止（間歇性開不了片的元兇）
         # hwdec=no：與外部 mpv 相同的預設（軟解不吃 GPU；AV1 已在選流時避開）
         # 音軌於影片緩衝階段就併入（見 _load_video）→ 音畫從第 0 秒同步
         base_opts = dict(
@@ -726,7 +724,6 @@ class _InternalPlayer:
             demuxer_max_bytes="50MiB",
             ao="wasapi",
             pause=False,
-            ytdl="no",
             title=win_title,
             log_handler=_LOG_RING.add,
             loglevel="info",
@@ -747,6 +744,14 @@ class _InternalPlayer:
             )
         except Exception as e:
             return {"ok": False, "message": f"libmpv 初始化失敗: {e}"}
+
+        # ytdl=no：舊版全功能 DLL 內建 ytdl_hook，會用無 Referer 的請求預探
+        # URL，bilibili 簽名 URL 一律 403 → loadfile 被中止。精簡 build 沒
+        # 有 ytdl_hook（選項不存在），寬容跳過。
+        try:
+            player.set_option("ytdl", "no")
+        except Exception:
+            pass
 
         with self._player_lock:
             old = self._player
