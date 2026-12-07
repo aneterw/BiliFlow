@@ -724,6 +724,7 @@ class _InternalPlayer:
             demuxer_max_bytes="50MiB",
             ao="wasapi",
             pause=False,
+            ytdl="no",
             title=win_title,
             log_handler=_LOG_RING.add,
             loglevel="info",
@@ -735,23 +736,42 @@ class _InternalPlayer:
         # autofit：視窗尺寸鎖在 video 區內（mpv 不會自己放大到影片尺寸）
         # 位置不交給 mpv（geometry 會在影片載入時被重新套用），
         # 全權由 _place_mpv_window 的 SetWindowPos + client 鉗制負責
-        try:
-            player = mod.MPV(
-                force_window="yes",
-                autofit=f"{screen['w']}x{screen['h']}",
-                ontop="yes",
-                **base_opts,
-            )
-        except Exception as e:
-            return {"ok": False, "message": f"libmpv 初始化失敗: {e}"}
+        # 建立 mpv 實例：不同 build 支援的選項集合不同（精簡 build 缺
+        # osc / ytdl / input_* 等），逐輪剔除「此 build 不存在」的選項再
+        # 重試，全功能與精簡 DLL 都相容。
+        create_opts = dict(
+            force_window="yes",
+            autofit=f"{screen['w']}x{screen['h']}",
+            ontop="yes",
+            **base_opts,
+        )
+        player = None
+        last_err = ""
+        for _ in range(len(create_opts) + 1):
+            try:
+                player = mod.MPV(**create_opts)
+                break
+            except AttributeError as e:
+                last_err = str(e)
+                missing = None
+                try:
+                    # python-mpv 錯誤訊息形如
+                    # ('mpv option does not exist', -5, (handle, b'osc', b'yes'))
+                    missing = e.args[2][1].decode()
+                except Exception:
+                    pass
+                key = (missing or "").replace("-", "_")
+                if not key or key not in create_opts:
+                    break
+                del create_opts[key]
+        if player is None:
+            with self._player_lock:
+                _log_load_error(f"初始化失敗: {last_err[:160]}")
+            return {"ok": False, "message": f"libmpv 初始化失敗: {last_err[:120]}"}
 
-        # ytdl=no：舊版全功能 DLL 內建 ytdl_hook，會用無 Referer 的請求預探
-        # URL，bilibili 簽名 URL 一律 403 → loadfile 被中止。精簡 build 沒
-        # 有 ytdl_hook（選項不存在），寬容跳過。
-        try:
-            player.set_option("ytdl", "no")
-        except Exception:
-            pass
+        # ytdl=no：全功能 DLL 內建 ytdl_hook，會用無 Referer 的請求預探 URL，
+        # bilibili 簽名 URL 一律 403 → loadfile 被中止。上面逐輪剔除已涵蓋：
+        # 全功能 build 保留 ytdl=no；精簡 build 沒有 ytdl_hook，自然略過。
 
         with self._player_lock:
             old = self._player

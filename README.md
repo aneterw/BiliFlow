@@ -6,7 +6,7 @@
 
 **搜尋 B 站影片，一鍵流暢播放** ｜ **Search Bilibili videos, play instantly**
 
-[![Version](https://img.shields.io/badge/version-0.5.5-blue)](https://github.com/aneterw/BiliFlow/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.5.6-blue)](https://github.com/aneterw/BiliFlow/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey)](#安裝)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-green)](#從原始碼執行)
 [![GUI](https://img.shields.io/badge/GUI-pywebview%20%2B%20WebView2-orange)](https://pywebview.flow.dev)
