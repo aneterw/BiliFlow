@@ -48,7 +48,7 @@ BiliFlow 是一款 Windows 桌面版 Bilibili 影片搜尋與播放工具。以 
 3. 依安裝精靈「下一步」完成——**免管理員權限**，安裝於使用者目錄
 4. 桌面與開始選單會自動建立捷徑，點開即用
 
-> 安裝包已內含 libmpv-2.dll、ffmpeg / ffprobe，**無需另外安裝 Python 或任何依賴**。
+> 安裝包已內含 libmpv-2.dll，**無需另外安裝 Python 或任何依賴**。
 > WebView2 Runtime（Win11 內建）若缺少會於安裝時自動補裝。
 
 ### 解除安裝
@@ -63,7 +63,7 @@ BiliFlow 是一款 Windows 桌面版 Bilibili 影片搜尋與播放工具。以 
 
 ### 從原始碼執行
 
-需求：Windows 10/11、Python 3.11+、ffmpeg（加入 PATH 或放專案根目錄）
+需求：Windows 10/11、Python 3.11+
 
 ```bash
 pip install pywebview yt-dlp requests pythonnet
@@ -77,8 +77,7 @@ python main.py        # 或直接執行 BiliFlow.bat（無主控台視窗啟動�
 pip install pyinstaller
 pyinstaller --noconfirm BiliFlow.spec
 
-# 2. 先將 ffmpeg.exe / ffprobe.exe 放入 staging\ 資料夾
-# 3. Inno Setup 編譯安裝包（winget install JRSoftware.InnoSetup）
+# 2. Inno Setup 編譯安裝包（winget install JRSoftware.InnoSetup）
 ISCC.exe installer.iss
 # 產出：dist\BiliFlowSetup-{版本}.exe
 ```
@@ -90,7 +89,7 @@ BiliFlow/
 ├── main.py            # 入口：pywebview 視窗 + js_api
 ├── core/
 │   ├── search.py      # 關鍵字搜尋（WBI 簽名、分頁）
-│   ├── play.py        # 串流解析、試播、音視訊配對
+│   ├── play.py        # 串流解析、快速探測（候選清單）、音視訊配對
 │   ├── libmpv_player.py  # 內建 libmpv 播放核心（ctypes）
 │   ├── player.py      # 外部 mpv/VLC 控制
 │   ├── settings.py    # config.json 讀寫

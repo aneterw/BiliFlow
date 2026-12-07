@@ -287,31 +287,69 @@ class Api:
         mode = settings.get("player", "mpv")
 
         if mode == "internal":
-            parent_hwnd = libmpv_player.get_main_hwnd(_window)
-            launched = player.play_internal(
-                video_url,
-                audio_url,
-                parent_hwnd=parent_hwnd or 0,
-                rect=rect or {},
-                title=title,
-                on_done=_js_on_done,
+            vids = prepared.get("video_candidates") or [video]
+            auds = prepared.get("audio_candidates") or ([audio] if audio else [])
+            base_audio_url = (
+                None
+                if video.get("_mixed") or not auds
+                else (auds[0].get("url") or None)
             )
+            parent_hwnd = libmpv_player.get_main_hwnd(_window)
+
+            def _on_play_result(res: dict, idx: int) -> None:
+                """播放結束：串流失敗且仍有候選 → 自動換下一串流（兜底保險）。"""
+                if res.get("ok") or res.get("finished"):
+                    _js_on_done(res)
+                    return
+                if res.get("message") == "已停止":
+                    _js_on_done(res)  # 使用者手動停止：不重試
+                    return
+                if idx + 1 < len(vids):
+                    _start_candidate(idx + 1)
+                    return
+                if idx > 0:
+                    res["message"] = (
+                        f"{res.get('message') or '播放失敗'}（已自動更換 {idx} 個候選串流）"
+                    )
+                _js_on_done(res)
+
+            def _start_candidate(idx: int) -> None:
+                v = vids[idx]
+                launched = player.play_internal(
+                    v.get("url"),
+                    base_audio_url,
+                    parent_hwnd=parent_hwnd or 0,
+                    rect=rect or {},
+                    title=title,
+                    on_done=lambda res, i=idx: _on_play_result(res, i),
+                )
+                if not launched.get("ok"):
+                    # 非串流問題（libmpv 未載入等）→ 直接回報，不重試
+                    _js_on_done(
+                        {
+                            "ok": False,
+                            "message": launched.get("message") or "啟動播放器失敗",
+                            "title": title,
+                        }
+                    )
+
+            _start_candidate(0)
         else:
             launched = player.play(video_url, audio_url)
 
-        if not launched.get("ok"):
-            return {
-                "ok": False,
-                "message": launched.get("message") or "啟動播放器失敗",
-                "title": title,
-            }
+            if not launched.get("ok"):
+                return {
+                    "ok": False,
+                    "message": launched.get("message") or "啟動播放器失敗",
+                    "title": title,
+                }
 
         vh = video.get("height") or 0
         return {
             "ok": True,
             "message": "",
             "title": title,
-            "player": launched.get("player"),
+            "player": "internal" if mode == "internal" else launched.get("player"),
             "async_done": mode == "internal",
             "video_info": {
                 "height": vh,

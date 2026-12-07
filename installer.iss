@@ -22,9 +22,7 @@ Name: "chs"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "dist\BiliFlow\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "ffmpeg.exe,ffprobe.exe"
-Source: "staging\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "staging\ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\BiliFlow\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]

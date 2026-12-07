@@ -1,12 +1,12 @@
 """
-play.py — BiliFlow 播放準備（解析 → 試播 → 配對音訊）
+play.py — BiliFlow 播放準備（解析 → 探測 → 配對音訊）
 移植自 bilibili-play-select.py，改為回傳 dict 供 js_api 使用。
+已移除 ffmpeg/ffprobe 探測：改以 fast_probe（HTTP 可達性）選流，
+解碼失敗由內部播放器的「自動換下一候選串流」兜底。
 """
 
-import json
 import os
 import re
-import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -15,18 +15,16 @@ import yt_dlp
 
 from . import settings
 from .paths import app_path
-from .winutil import run_hidden
 
 # 檢查間隔（秒）
 CHECK_INTERVAL = 0.5
-# 試播取樣時長（秒）
-PROBE_DURATION = 0.5
 # 最低解析度（高度）
 MIN_HEIGHT = 720
 # 最大每秒幀率（含 60；超過的排到後備，僅在無 60fps 以下候選時才嘗試）
 MAX_FPS = 60
-# 音訊最大音量低於此 dB 視為靜音
-SILENCE_MAX_DB = -60.0
+# 自動換候選時預留的串流候選數（含首选）
+MAX_VIDEO_CANDIDATES = 4
+MAX_AUDIO_CANDIDATES = 3
 
 
 def _fps_ok(s: dict) -> bool:
@@ -38,25 +36,11 @@ def _prefer_fps60(streams: list[dict]) -> list[dict]:
     """穩定分割：fps<=60 在前、>60 在後（保留原本的排序）。"""
     return [s for s in streams if _fps_ok(s)] + [s for s in streams if not _fps_ok(s)]
 
-def _tool(name: str) -> str:
-    local = app_path(f"{name}.exe")
-    return local if os.path.isfile(local) else name
-
-
-FFMPEG = _tool("ffmpeg")
-FFPROBE = _tool("ffprobe")
-
 MPV_REFERRER = "https://www.bilibili.com/"
 MPV_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/120.0.0.0 Safari/537.36"
-)
-
-STREAM_HEADERS = (
-    f"User-Agent: {MPV_USER_AGENT}\r\n"
-    f"Referer: {MPV_REFERRER}\r\n"
-    f"Origin: https://www.bilibili.com\r\n"
 )
 
 
@@ -82,8 +66,8 @@ def _url_provider(url: str) -> str:
 
     實測（2026-12 診斷）：os=akam（Akamai 海外鏡像）的 URL 對 mpv 內建
     curl 請求一律 403（即使帶正確 Referer），國內 CDN（cosovbv 等）正常。
-    urllib/ffmpeg 打同一條 akam URL 反而 206——問題只在 mpv 的 curl 層。
-    因此選流時必須優先非 akam 來源。
+    urllib 快速探測打同一條 akam URL 反而 206——問題只在 mpv 的 curl 層。
+    因此選流時必須把 akam 排在最後（排序先排除），不可移除。
     """
     m = re.search(r"[?&]os=(\w+)", url or "")
     return m.group(1) if m else ""
@@ -169,94 +153,25 @@ def get_stream_urls(video_url: str) -> tuple[list[dict], str]:
     return stream_list, title
 
 
-def probe_streams(stream_url: str) -> tuple[bool, set[str], str | None]:
-    cmd = [
-        FFPROBE,
-        "-v", "error",
-        "-headers", STREAM_HEADERS,
-        "-show_entries", "stream=codec_type,codec_name",
-        "-of", "json",
-        stream_url,
-    ]
-    try:
-        proc = run_hidden(
-            cmd,
-            capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=20,
-        )
-    except subprocess.TimeoutExpired:
-        return False, set(), "ffprobe 逾時"
-    except FileNotFoundError:
-        return False, set(), "找不到 ffprobe"
-
-    if proc.returncode != 0:
-        err = (proc.stderr or "").strip().splitlines()
-        reason = err[-1] if err else f"ffprobe exit {proc.returncode}"
-        return False, set(), re.sub(r"https?://\S+", "<url>", reason)
-
-    try:
-        data = json.loads(proc.stdout or "{}")
-        types = {
-            s.get("codec_type")
-            for s in data.get("streams", [])
-            if s.get("codec_type")
-        }
-        if not types:
-            return False, set(), "無串流資訊"
-        return True, types, None
-    except json.JSONDecodeError as e:
-        return False, set(), f"ffprobe JSON 解析失敗: {e}"
-
-
 def try_play_sample(stream_url: str, expect: str) -> tuple[bool, str | None, float | None]:
-    ok, types, err = probe_streams(stream_url)
-    if not ok:
-        return False, err, None
-    if expect not in types:
-        return False, f"缺少 {expect} 軌", None
+    """串流可達性判定（取代舊 ffprobe + ffmpeg 試播）。
 
-    cmd = [
-        FFMPEG, "-hide_banner", "-loglevel", "info",
-        "-headers", STREAM_HEADERS,
-        "-i", stream_url,
-        "-t", str(PROBE_DURATION),
-    ]
-    if expect == "audio":
-        cmd += ["-af", "volumedetect"]
-    cmd += ["-f", "null", "-"]
-
-    try:
-        proc = run_hidden(
-            cmd, capture_output=True, text=True,
-            encoding="utf-8", errors="replace", timeout=30,
-        )
-    except subprocess.TimeoutExpired:
-        return False, "ffmpeg 試播逾時", None
-    except FileNotFoundError:
-        return False, "找不到 ffmpeg", None
-
-    stderr = proc.stderr or ""
-    if proc.returncode != 0:
-        err_lines = [ln for ln in stderr.splitlines() if ln.strip()]
-        reason = err_lines[-1] if err_lines else f"ffmpeg exit {proc.returncode}"
-        return False, re.sub(r"https?://\S+", "<url>", reason), None
-
-    if expect == "audio":
-        m = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", stderr)
-        if m:
-            max_db = float(m.group(1))
-            if max_db <= SILENCE_MAX_DB:
-                return False, f"幾乎靜音 ({max_db} dB)", max_db
-            return True, None, max_db
-        return True, None, None
-
+    影像/音訊軌存在性由 yt_dlp 金額據（has_video/has_audio）保證；
+    解碼層失敗由內部播放器的「自動換下一候選串流」兜底（見 main.py）。
+    保留 (playable, reason, max_db) 回傳形狀，max_db 固定為 None。
+    """
+    code = fast_probe(stream_url)
+    if code is None:
+        return False, "網路無法連線", None
+    if code not in (200, 206):
+        return False, f"HTTP {code}", None
     return True, None, None
 
 
 def _resolve_with_provider_preference(video_url: str, attempts: int = 3) -> tuple[list[dict], str]:
     """解析串流；非 akam 來源必須涵蓋最高解析度，否則重新解析換 CDN。
 
-    akam 對 mpv curl 必 403，但 urllib/ffmpeg 探測會過（206），只能靠
+    akam 對 mpv curl 必 403，但 urllib 快速探測會過（206），只能靠
     排序先排除；若最高解析度只挂在 akam 上，重解析讓 CDN 輪換，
     盡量讓非 akam 也拿到同高度，避免「同影片兩次播不同解析度」。最多 attempts 次。
     """
@@ -287,9 +202,10 @@ def _resolve_with_provider_preference(video_url: str, attempts: int = 3) -> tupl
 
 def prepare_playback(bvid: str) -> dict:
     """
-    完整流程：解析 → 快速探測 → 試播 720p+ 影像 → 試播音訊 → 回傳可播組合。
+    完整流程：解析 → 快速探測（收集影像/音訊候選）→ 回傳可播組合。
     選流優先國內 CDN（非 akam），避免 mpv curl 403。
-    回傳 {ok, message, video, audio, title}
+    回傳 {ok, message, video, audio, title, video_candidates, audio_candidates}
+    （video/audio = 各清單首選；candidates 供播放器失敗時自動換下一候選）
     """
     if not bvid:
         return {"ok": False, "message": "missing bvid"}
@@ -308,8 +224,9 @@ def prepare_playback(bvid: str) -> dict:
     audio_streams = [s for s in streams if s["has_audio"] and not s["has_video"]]
     mixed = [s for s in streams if s["has_video"] and s["has_audio"]]
 
-    # 排序：非 akam 優先（akam 對 mpv curl 必 403，且 ffprobe/ffmpeg 探測
-    # 擋不住必須先排除）、再依解析度高→低（主導），同解析度才比 AV1 與位元率
+    # 排序：非 akam 優先（akam 對 mpv curl 必 403，且快速探測也擋不住
+    #（akam URL 探測回 206）、必須先排除）、再依解析度高→低（主導），
+    # 同解析度才比 AV1 與位元率
     video_streams.sort(
         key=lambda s: (
             s.get("os_provider") == "akam",
@@ -325,51 +242,40 @@ def prepare_playback(bvid: str) -> dict:
     video_streams = _prefer_fps60(video_streams)
     mixed = _prefer_fps60(mixed)
 
-    selected_video = None
-    video_errors = []
+    video_candidates: list[dict] = []
+    video_errors: list[str] = []
 
-    # 720p+ 依品質試播
-    for s in video_streams:
-        if s.get("height", 0) < MIN_HEIGHT:
-            continue
-        playable, reason, _ = try_play_sample(s["url"], "video")
-        if playable:
-            selected_video = s
-            break
-        video_errors.append(reason or "unplayable")
-        time.sleep(CHECK_INTERVAL)
-
-    # 沒有 720p+ 可播時，退回嘗試其他影像串流
-    if not selected_video:
-        for s in video_streams:
-            if s.get("height", 0) >= MIN_HEIGHT:
-                continue  # 上面已試過
+    def _collect(pool: list[dict], mark_mixed: bool) -> None:
+        """依序探測，最多收 MAX_VIDEO_CANDIDATES 個可達串流（優者在前）。"""
+        for s in pool:
+            if len(video_candidates) >= MAX_VIDEO_CANDIDATES:
+                return
             playable, reason, _ = try_play_sample(s["url"], "video")
             if playable:
-                selected_video = s
-                break
-            video_errors.append(reason or "unplayable")
-            time.sleep(CHECK_INTERVAL)
+                c = dict(s)
+                if mark_mixed:
+                    c["_mixed"] = True
+                video_candidates.append(c)
+            else:
+                video_errors.append(reason or "unplayable")
+                time.sleep(CHECK_INTERVAL)
 
-    # 完全沒有影像-only：試混合串流
-    if not selected_video and mixed:
-        for s in mixed:
-            playable, reason, _ = try_play_sample(s["url"], "video")
-            if playable:
-                selected_video = dict(s)
-                selected_video["_mixed"] = True
-                break
-            video_errors.append(reason or "unplayable")
-            time.sleep(CHECK_INTERVAL)
+    # 依品質階層探測：720p+ 先、再 <720p、最後混合串流（已含音訊）
+    _collect([s for s in video_streams if s.get("height", 0) >= MIN_HEIGHT], False)
+    if len(video_candidates) < MAX_VIDEO_CANDIDATES:
+        _collect([s for s in video_streams if s.get("height", 0) < MIN_HEIGHT], False)
+    if len(video_candidates) < MAX_VIDEO_CANDIDATES:
+        _collect(mixed, True)
 
-    if not selected_video:
+    if not video_candidates:
         msg = video_errors[0] if video_errors else "找不到可播放的影像串流"
         return {"ok": False, "message": msg, "title": title}
 
-    # 最終快速探測（先測試影片進不進得來，進得來就直接播）
-    code = fast_probe(selected_video["url"])
+    # 最終快速探測（防止收集與播放之間 URL 失效）
+    code = fast_probe(video_candidates[0]["url"])
     if code not in (200, 206):
         # 快速探測失敗 → 重新解析整個流程（最多再 2 次）
+        re_cands: list[dict] = []
         for _ in range(2):
             try:
                 streams2, title2 = _resolve_with_provider_preference(url)
@@ -389,57 +295,68 @@ def prepare_playback(bvid: str) -> dict:
             )
             vids2 = _prefer_fps60(vids2)
             for s in vids2:
-                playable, reason, _ = try_play_sample(s["url"], "video")
-                if playable and fast_probe(s["url"]) in (200, 206):
-                    selected_video = s
-                    title = title2 or title
+                if len(re_cands) >= MAX_VIDEO_CANDIDATES:
                     break
-                video_errors.append(reason or "unplayable")
-                time.sleep(CHECK_INTERVAL)
-            if selected_video:
+                playable, reason, _ = try_play_sample(s["url"], "video")
+                if playable:
+                    re_cands.append(s)
+                else:
+                    video_errors.append(reason or "unplayable")
+                    time.sleep(CHECK_INTERVAL)
+            if re_cands:
+                video_candidates = re_cands
+                title = title2 or title
                 break
-        if not selected_video:
+        if not video_candidates or fast_probe(video_candidates[0]["url"]) not in (200, 206):
             return {
                 "ok": False,
                 "message": f"串流探測失敗（HTTP {code}）",
                 "title": title,
             }
 
+    selected_video = video_candidates[0]
+
     # 混合串流已含音訊，不需再配
-    if selected_video.get("_mixed") or (selected_video.get("has_audio") and selected_video.get("has_video")):
+    if selected_video.get("_mixed"):
         return {
             "ok": True,
             "message": "",
             "title": title,
             "video": _pub(selected_video),
             "audio": None,
+            "video_candidates": [_pub(c) for c in video_candidates],
+            "audio_candidates": [],
         }
 
-    # 音訊試播
-    selected_audio = None
-    audio_errors = []
+    # 音訊探測（依品質收集候選）
+    audio_candidates: list[dict] = []
+    audio_errors: list[str] = []
     for s in audio_streams:
+        if len(audio_candidates) >= MAX_AUDIO_CANDIDATES:
+            break
         playable, reason, max_db = try_play_sample(s["url"], "audio")
         if playable:
-            selected_audio = dict(s)
-            selected_audio["max_volume"] = max_db
-            break
+            c = dict(s)
+            c["max_volume"] = max_db
+            audio_candidates.append(c)
+            continue
         audio_errors.append(reason or "unplayable")
         time.sleep(CHECK_INTERVAL)
 
-    if not selected_audio:
+    if not audio_candidates:
         msg = audio_errors[0] if audio_errors else "找不到可播放的音訊串流"
         return {"ok": False, "message": msg, "title": title}
 
-    # 音訊快速探測（akam 過濾後通常直接過）
-    if fast_probe(selected_audio["url"]) not in (200, 206):
+    # 首選音訊候選不可達（罕見，akam 過濾後通常直接過）→ 換下一個可達者
+    if fast_probe(audio_candidates[0]["url"]) not in (200, 206):
         for s in audio_streams:
-            if s is selected_audio or s.get("os_provider") == "akam":
+            if s in audio_candidates or s.get("os_provider") == "akam":
                 continue
             playable, reason, max_db = try_play_sample(s["url"], "audio")
             if playable and fast_probe(s["url"]) in (200, 206):
-                selected_audio = dict(s)
-                selected_audio["max_volume"] = max_db
+                c = dict(s)
+                c["max_volume"] = max_db
+                audio_candidates.insert(0, c)
                 break
             audio_errors.append(reason or "unplayable")
             time.sleep(CHECK_INTERVAL)
@@ -449,13 +366,15 @@ def prepare_playback(bvid: str) -> dict:
         "message": "",
         "title": title,
         "video": _pub(selected_video),
-        "audio": _pub(selected_audio),
+        "audio": _pub(audio_candidates[0]),
+        "video_candidates": [_pub(c) for c in video_candidates],
+        "audio_candidates": [_pub(c) for c in audio_candidates],
     }
 
 
 def _pub(s: dict) -> dict:
     keep = (
         "url", "height", "width", "ext", "vcodec", "acodec",
-        "tbr", "fps", "resolution", "max_volume",
+        "tbr", "fps", "resolution", "max_volume", "_mixed",
     )
     return {k: s.get(k) for k in keep if k in s}
