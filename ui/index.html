@@ -54,16 +54,15 @@
           <h1 data-i18n="home.search">搜尋熱門影片</h1>
           <div class="search-bar">
             <label class="field grow keyword-wrap">
-              <span data-i18n="home.keyword_label">關鍵字</span>
               <input type="text" id="keyword-input" placeholder="輸入關鍵字…" autocomplete="off" />
               <div class="kw-history" id="kw-history" hidden></div>
             </label>
-            <label class="field">
-              <span data-i18n="home.pages_label">頁數</span>
-              <input type="number" id="pages-input" min="1" max="7" step="1" value="3" />
-              <small class="hint" data-i18n="home.pages_hint">每頁約 17 部影片；3 頁約可搜得 50 條，頁數請勿調太高</small>
-            </label>
-            <button class="btn primary" id="btn-search" data-i18n="home.search_btn">搜尋</button>
+            <button type="button" class="search-go" id="btn-search" title="搜尋" aria-label="搜尋" data-i18n-title="home.search_btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.6" fill="none" stroke="currentColor" stroke-width="2.1" />
+                <path d="M15.8 15.8 21 21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+              </svg>
+            </button>
           </div>
         </header>
 
@@ -80,10 +79,11 @@
                 <path class="sub-check" d="M6.5 12.5 10.5 16.5 17.5 8.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none" />
               </svg>
             </button>
+            <div class="pager" id="pager" hidden></div>
           </div>
           <div class="status-bar" id="status-bar" data-tone="idle">
             <span class="status-dot"></span>
-            <span id="status-text" data-i18n="home.empty">輸入關鍵字與頁數後按「搜尋」</span>
+            <span id="status-text" data-i18n="home.empty">輸入關鍵字後開始搜尋</span>
           </div>
           <div class="video-grid" id="video-grid"></div>
         </div>

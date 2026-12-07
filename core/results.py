@@ -20,9 +20,12 @@ def save(rid: int, limit: int, videos: list) -> None:
         "limit": int(limit),
         "keyword": "",
         "pages": 0,
+        "page": 1,
+        "total_pages": 0,
         "videos": videos or [],
         "origin": "home",
-        "home": {"keyword": "", "pages": 0, "videos": videos or []},
+        "home": {"keyword": "", "pages": 0, "page": 1, "total_pages": 0,
+                 "videos": videos or []},
         "saved_at": time.time(),
     }
     with _lock:
@@ -34,13 +37,15 @@ def save(rid: int, limit: int, videos: list) -> None:
 
 
 def save_search(
-    keyword: str, pages: int, videos: list, origin: str = "home"
+    keyword: str, pages: int, videos: list, origin: str = "home",
+    page: int = 1, total_pages: int = 0,
 ) -> None:
     """關鍵字／UP 主搜尋結果持久化。
 
     - 普通搜尋：本次結果即首頁狀態（home=self），origin 固定 home。
     - UP 主搜尋（keyword 以 UP: 開頭）：origin 記錄進入來源（subs/history/home），
       並把**先前的首頁畫面**存進 home 欄位，避免被 UP 清單覆蓋掉。
+    - page：目前顯示的頁碼；total_pages：API 回傳的總頁數（分頁列還原用）。
     """
     keyword = str(keyword or "")
     is_up = keyword.startswith("UP:")
@@ -60,6 +65,8 @@ def save_search(
             home = {
                 "keyword": prev_kw,
                 "pages": int(prev.get("pages") or 0),
+                "page": int(prev.get("page") or 1),
+                "total_pages": int(prev.get("total_pages") or 0),
                 "videos": prev_videos,
             }
         else:
@@ -69,6 +76,8 @@ def save_search(
         home = {
             "keyword": keyword,
             "pages": int(pages or 0),
+            "page": int(page or 1),
+            "total_pages": int(total_pages or 0),
             "videos": videos or [],
         }
         view_origin = "home"
@@ -78,6 +87,8 @@ def save_search(
         "limit": len(videos or []),
         "keyword": keyword,
         "pages": int(pages or 3),
+        "page": int(page or 1),
+        "total_pages": int(total_pages or 0),
         "videos": videos or [],
         "origin": view_origin,
         "home": home,
@@ -104,6 +115,8 @@ def load() -> dict:
             data.setdefault("limit", 0)
             data.setdefault("keyword", "")
             data.setdefault("pages", 0)
+            data.setdefault("page", 1)
+            data.setdefault("total_pages", 0)
             data.setdefault("videos", [])
             data.setdefault("origin", "home")
             data.setdefault("home", {})

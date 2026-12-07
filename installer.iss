@@ -1,5 +1,5 @@
 [Setup]
-#define MyAppVersion "0.5.3"
+#define MyAppVersion "0.5.4"
 AppId={{8F1E7B9C-2A64-4D8E-9C3B-BiliFlow2026}
 AppName=BiliFlow
 AppVersion={#MyAppVersion}

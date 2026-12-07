@@ -123,13 +123,13 @@ class Api:
     def search_hot(self, rid: int, limit: int) -> dict:
         return search.search_hot(rid, limit)
 
-    # ---- 關鍵字搜尋（bilibili_search_scraper） ----
-    def search_videos(self, keyword: str, pages: int = 3) -> dict:
-        return search.search_videos(keyword, pages)
+    # ---- 關鍵字搜尋（bilibili_search_scraper，單頁 + 總頁數） ----
+    def search_videos(self, keyword: str, page: int = 1) -> dict:
+        return search.search_videos(keyword, page)
 
     # ---- UP 主投稿搜尋 ----
-    def search_up(self, mid: int, pages: int = 1, origin: str = "home") -> dict:
-        return search.search_up(mid, pages, origin)
+    def search_up(self, mid: int, page: int = 1, origin: str = "home") -> dict:
+        return search.search_up(mid, page, origin)
 
     # ---- 訂閱（本機） ----
     def get_subscriptions(self) -> list:

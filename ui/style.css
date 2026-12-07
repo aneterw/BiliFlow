@@ -323,13 +323,13 @@ body.playing #page-home {
   margin: 0;
 }
 
-/* ---------- 搜尋列（ compact ） ---------- */
+/* ---------- 搜尋列（加大玻璃膠囊 + 圖示鈕） ---------- */
 .search-bar {
   display: flex;
-  flex-wrap: nowrap; /* 關鍵字/頁數/搜尋固定同一列 */
-  align-items: flex-end;
-  gap: 8px;
-  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto; /* 橫向佔滿 h1 右側空間 → 搜尋框更長 */
+  min-width: 260px;
 }
 
 .field.grow {
@@ -345,13 +345,88 @@ body.playing #page-home {
   position: relative;
 }
 
-.search-bar .field > .hint {
-  position: absolute;
-  top: calc(100% + 3px);
-  right: 0;
-  white-space: nowrap;
-  z-index: 5;
-  pointer-events: none;
+/* 關鍵字輸入：更高、更長、玻璃質感（id 選擇器壓過 .field input） */
+#keyword-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 20px;
+  font-size: 15px;
+  border-radius: 23px;
+  border: 1px solid var(--glass-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    color-mix(in srgb, var(--bg-soft) 72%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 10px 26px rgba(0, 0, 0, 0.3);
+}
+
+#keyword-input::placeholder {
+  color: color-mix(in srgb, var(--text-dim) 78%, transparent);
+}
+
+#keyword-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent),
+    0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* 搜尋鈕：玻璃圓形 + 放大鏡圖示（載入時旋轉） */
+.search-go {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)),
+    var(--glass-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 24px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.search-go svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.search-go:hover {
+  background: color-mix(in srgb, var(--accent) 26%, var(--glass-strong));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border));
+  box-shadow:
+    0 0 16px var(--accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+.search-go:active {
+  transform: scale(0.94);
+}
+
+.search-go:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.search-go.loading svg {
+  animation: spin 0.9s linear infinite;
 }
 
 #page-home .page-head {
@@ -1313,6 +1388,98 @@ body.playing #page-home {
   border-color: var(--glass-border);
   color: #fff;
   box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+/* ---------- 分頁列（影片列表：返回／訂閱鈕旁，第 1~6 頁排列） ---------- */
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  flex-wrap: wrap;
+}
+
+.pager[hidden] {
+  display: none;
+}
+
+.pager-total {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0.72;
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+.pager-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease,
+    transform 0.15s ease, border-color 0.2s ease;
+}
+
+.pager-btn:hover {
+  background: color-mix(in srgb, var(--accent) 30%, var(--glass-strong));
+  box-shadow: 0 0 12px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.pager-btn:active {
+  transform: scale(0.94);
+}
+
+.pager-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.pager-btn.active:hover {
+  transform: none;
+}
+
+/* 方向鈕（« » 滑動窗口）：虛線框＋強調色，刻意與圓形返回鈕不同款 */
+.pager-nav {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease,
+    transform 0.15s ease, border-color 0.2s ease;
+}
+
+.pager-nav:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-style: solid;
+  box-shadow: 0 0 10px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.pager-nav:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.pager-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+  border-style: dotted;
 }
 
 /* ---------- 訂閱頁 ---------- */

@@ -23,8 +23,20 @@ CHECK_INTERVAL = 0.5
 PROBE_DURATION = 0.5
 # 最低解析度（高度）
 MIN_HEIGHT = 720
+# 最大每秒幀率（含 60；超過的排到後備，僅在無 60fps 以下候選時才嘗試）
+MAX_FPS = 60
 # 音訊最大音量低於此 dB 視為靜音
 SILENCE_MAX_DB = -60.0
+
+
+def _fps_ok(s: dict) -> bool:
+    """fps <= 60（含 60）；fps 未知（0）視為可接受。"""
+    return (s.get("fps") or 0) <= MAX_FPS
+
+
+def _prefer_fps60(streams: list[dict]) -> list[dict]:
+    """穩定分割：fps<=60 在前、>60 在後（保留原本的排序）。"""
+    return [s for s in streams if _fps_ok(s)] + [s for s in streams if not _fps_ok(s)]
 
 def _tool(name: str) -> str:
     local = app_path(f"{name}.exe")
@@ -242,7 +254,12 @@ def try_play_sample(stream_url: str, expect: str) -> tuple[bool, str | None, flo
 
 
 def _resolve_with_provider_preference(video_url: str, attempts: int = 3) -> tuple[list[dict], str]:
-    """解析串流；若影像/音訊候選全來自 akam（mpv 必 403），重新解析最多 attempts 次。"""
+    """解析串流；非 akam 來源必須涵蓋最高解析度，否則重新解析換 CDN。
+
+    akam 對 mpv curl 必 403，但 urllib/ffmpeg 探測會過（206），只能靠
+    排序先排除；若最高解析度只挂在 akam 上，重解析讓 CDN 輪換，
+    盡量讓非 akam 也拿到同高度，避免「同影片兩次播不同解析度」。最多 attempts 次。
+    """
     streams, title = get_stream_urls(video_url)
     for _ in range(attempts - 1):
         if not streams:
@@ -250,7 +267,13 @@ def _resolve_with_provider_preference(video_url: str, attempts: int = 3) -> tupl
         vids = [s for s in streams if s["has_video"] and not s["has_audio"]]
         auds = [s for s in streams if s["has_audio"] and not s["has_video"]]
         mixed = [s for s in streams if s["has_video"] and s["has_audio"]]
-        ok_v = any(s.get("os_provider") != "akam" for s in vids + mixed)
+        v_all = vids + mixed
+        best_all = max((s.get("height") or 0 for s in v_all), default=0)
+        best_ok = max(
+            (s.get("height") or 0 for s in v_all if s.get("os_provider") != "akam"),
+            default=0,
+        )
+        ok_v = best_all > 0 and best_ok >= best_all
         ok_a = any(s.get("os_provider") != "akam" for s in auds) or bool(mixed)
         if ok_v and ok_a:
             break
@@ -285,19 +308,22 @@ def prepare_playback(bvid: str) -> dict:
     audio_streams = [s for s in streams if s["has_audio"] and not s["has_video"]]
     mixed = [s for s in streams if s["has_video"] and s["has_audio"]]
 
-    # 排序：非 akam 優先（akam 對 mpv curl 必 403）、非 AV1 優先（軟解卡頓），
-    # 再依畫質/位元率
+    # 排序：非 akam 優先（akam 對 mpv curl 必 403，且 ffprobe/ffmpeg 探測
+    # 擋不住必須先排除）、再依解析度高→低（主導），同解析度才比 AV1 與位元率
     video_streams.sort(
         key=lambda s: (
             s.get("os_provider") == "akam",
-            str(s.get("vcodec") or "").startswith("av01"),
             -s["height"],
+            str(s.get("vcodec") or "").startswith("av01"),
             -s["tbr"],
         )
     )
     audio_streams.sort(
         key=lambda s: (s.get("os_provider") == "akam", -s["tbr"])
     )
+    # fps<=60（含）優先，>60 只作後備
+    video_streams = _prefer_fps60(video_streams)
+    mixed = _prefer_fps60(mixed)
 
     selected_video = None
     video_errors = []
@@ -355,8 +381,13 @@ def prepare_playback(bvid: str) -> dict:
                     if s["has_video"] and not s["has_audio"]
                     and s.get("os_provider") != "akam"
                 ],
-                key=lambda s: (-s["height"], -s["tbr"]),
+                key=lambda s: (
+                    -s["height"],
+                    str(s.get("vcodec") or "").startswith("av01"),
+                    -s["tbr"],
+                ),
             )
+            vids2 = _prefer_fps60(vids2)
             for s in vids2:
                 playable, reason, _ = try_play_sample(s["url"], "video")
                 if playable and fast_probe(s["url"]) in (200, 206):

@@ -3,7 +3,9 @@ search.py — BiliFlow 影片搜尋
 
 - 熱門搜尋（移植自 bilibili-hot.py）：fetch_hot_list / search_hot
 - 關鍵字搜尋（移植自 agy/bilibili_search_scraper.py）：search_videos
-  使用 cookies + WBI 簽名，逐頁抓取（每頁約 16-20 部）
+  使用 cookies + WBI 簽名，單頁抓取（page_size=30，扣除非影片卡後每頁約 28 部），
+  回傳 numPages 總頁數供前端分頁列使用
+- UP 主投稿：search_up 單頁抓取（每頁 40 條，B站預設），回傳總頁數
 """
 
 import datetime
@@ -11,7 +13,6 @@ import hashlib
 import html as _html
 import json
 import os
-import random
 import re
 import time
 import urllib.parse
@@ -273,13 +274,18 @@ def _parse_search_item(item: dict, rank: int) -> dict:
     }
 
 
-def _fetch_search_page(session, keyword: str, page: int, wbi_keys) -> list:
+def _fetch_search_page(session, keyword: str, page: int, wbi_keys) -> tuple[list, dict]:
+    """抓單頁搜尋結果，回傳 (result 列表, meta)。
+
+    meta: {page, num_pages, num_results, page_size}（來自 API 的
+    page / numPages / numResults / pagesize 欄位）。
+    """
     params = _sign_search_params(
         {
             "search_type": "video",
             "keyword": keyword,
             "page": page,
-            "page_size": 20,
+            "page_size": 30,
             "order": "",
             "duration": 0,
             "tids": 0,
@@ -287,6 +293,12 @@ def _fetch_search_page(session, keyword: str, page: int, wbi_keys) -> list:
         wbi_keys[0],
         wbi_keys[1],
     )
+    empty_meta = {
+        "page": int(page),
+        "num_pages": 0,
+        "num_results": 0,
+        "page_size": 0,
+    }
     last_err = ""
     for attempt in range(1, 4):
         try:
@@ -297,14 +309,21 @@ def _fetch_search_page(session, keyword: str, page: int, wbi_keys) -> list:
             )
             data = resp.json()
             if data.get("code") == 0:
-                return data.get("data", {}).get("result") or []
+                d = data.get("data") or {}
+                meta = {
+                    "page": int(d.get("page") or page),
+                    "num_pages": int(d.get("numPages") or 0),
+                    "num_results": int(d.get("numResults") or 0),
+                    "page_size": int(d.get("pagesize") or 0),
+                }
+                return d.get("result") or [], meta
             code = data.get("code")
             if code in (-412, -352):
                 raise RuntimeError(
                     f"被 Bilibili 風控攔截 (code {code})，請稍後再試或重新匯出 cookies"
                 )
             last_err = f"API code={code} {data.get('message') or ''}"
-            return []
+            return [], empty_meta
         except RuntimeError:
             raise
         except Exception as exc:
@@ -313,42 +332,47 @@ def _fetch_search_page(session, keyword: str, page: int, wbi_keys) -> list:
     raise RuntimeError(last_err or "搜尋請求失敗")
 
 
-def search_videos(keyword: str, pages: int = 3) -> dict:
-    """關鍵字搜尋（供 js_api 使用）：{ok, videos, message, keyword, pages}。"""
+def search_videos(keyword: str, page: int = 1) -> dict:
+    """關鍵字搜尋「單頁」（供 js_api 使用）。
+
+    回傳 {ok, videos, message, keyword, page, total_pages}。
+    總頁數來自 API numPages，前端據此渲染分頁列。
+    """
     keyword = (keyword or "").strip()
     try:
-        pages = max(1, min(7, int(round(pages))))
+        page = max(1, int(round(page)))
     except Exception:
-        pages = 3
+        page = 1
     if not keyword:
         return {"ok": False, "videos": [], "message": "請輸入關鍵字",
-                "keyword": keyword, "pages": pages}
+                "keyword": keyword, "page": page, "total_pages": 0}
 
     try:
         session = _build_search_session(_cookies_file())
         wbi_keys = _get_wbi_keys(session)
 
+        result, meta = _fetch_search_page(session, keyword, page, wbi_keys)
+
+        # 單頁內依 bvid 去重（跨頁去重已不適用：每次只取一頁）
         videos: list[dict] = []
         seen: set[str] = set()
-        for page in range(1, pages + 1):
-            result = _fetch_search_page(session, keyword, page, wbi_keys)
-            new_items = [
-                _parse_search_item(i, len(videos) + idx + 1)
-                for idx, i in enumerate(result)
-                if i.get("type") == "video" and i.get("bvid")
+        for i in result:
+            if (
+                i.get("type") == "video" and i.get("bvid")
                 and i["bvid"] not in seen
-            ]
-            if not new_items:
-                break
-            seen.update(v["bvid"] for v in new_items)
-            videos.extend(new_items)
-            if page < pages:
-                time.sleep(2 + random.random() * 2)
+            ):
+                seen.add(i["bvid"])
+                videos.append(_parse_search_item(i, len(videos) + 1))
+
+        total_pages = meta.get("num_pages") or 0
 
         try:
             from . import results
 
-            results.save_search(keyword, pages, videos)
+            results.save_search(
+                keyword, total_pages, videos,
+                page=page, total_pages=total_pages,
+            )
         except Exception:
             pass
         try:
@@ -362,7 +386,8 @@ def search_videos(keyword: str, pages: int = 3) -> dict:
             "videos": videos,
             "message": "",
             "keyword": keyword,
-            "pages": pages,
+            "page": page,
+            "total_pages": total_pages,
         }
     except Exception as e:
         return {
@@ -370,16 +395,21 @@ def search_videos(keyword: str, pages: int = 3) -> dict:
             "videos": [],
             "message": str(e),
             "keyword": keyword,
-            "pages": pages,
+            "page": page,
+            "total_pages": 0,
         }
 
 # ---------------------------------------------------------------------------
 # UP 主投稿搜尋（space arc API，同樣 WBI 簽名）
 # ---------------------------------------------------------------------------
 
-def _fetch_up_page(session, mid: int, page: int, wbi_keys) -> list:
+def _fetch_up_page(session, mid: int, page: int, wbi_keys, page_size: int = 40):
+    """抓 UP 主投稿的指定一頁（B站預設每頁 40 條）。
+
+    回傳 (vlist, meta)；meta: page / total_pages / page_size / count。
+    """
     params = _sign_search_params(
-        {"mid": int(mid), "pn": page, "ps": 30, "order": "pubdate"},
+        {"mid": int(mid), "pn": page, "ps": page_size, "order": "pubdate"},
         wbi_keys[0],
         wbi_keys[1],
     )
@@ -391,51 +421,70 @@ def _fetch_up_page(session, mid: int, page: int, wbi_keys) -> list:
     )
     data = resp.json()
     if data.get("code") == 0:
-        return (data.get("data", {}).get("list", {}) or {}).get("vlist") or []
+        d = data.get("data") or {}
+        vlist = (d.get("list") or {}).get("vlist") or []
+        pg = d.get("page") or {}
+        count = int(pg.get("count") or 0)
+        ps = int(pg.get("ps") or page_size)
+        total_pages = (count + ps - 1) // ps if ps > 0 else 0
+        return vlist, {
+            "page": int(pg.get("pn") or page),
+            "total_pages": total_pages,
+            "page_size": ps,
+            "count": count,
+        }
     code = data.get("code")
     if code in (-412, -352):
         raise RuntimeError(f"被 Bilibili 風控攔截 (code {code})，請稍後再試")
     raise RuntimeError(f"UP 主影片 API code={code} {data.get('message') or ''}")
 
 
-def search_up(mid: int, pages: int = 1, origin: str = "home") -> dict:
-    """列出 UP 主的全部投稿影片（供 js_api 使用）。
+def search_up(mid: int, page: int = 1, origin: str = "home") -> dict:
+    """列出 UP 主投稿的指定一頁（每頁 40 條，供 js_api 使用）。
 
+    回傳 {ok, videos, message, up_mid, up_name, page, total_pages}；
     origin: 進入來源頁（subs/history/home），持久化供重開後返回鍵還原。
     """
     try:
         mid = int(mid)
     except Exception:
-        return {"ok": False, "videos": [], "message": "mid 無效", "up_mid": mid}
+        return {
+            "ok": False, "videos": [], "message": "mid 無效",
+            "up_mid": mid, "page": page, "total_pages": 0,
+        }
     try:
-        pages = max(1, min(10, int(pages)))
+        page = max(1, int(page))
     except Exception:
-        pages = 1
+        page = 1
 
-    session = _build_search_session(_cookies_file())
-    wbi_keys = _get_wbi_keys(session)
+    try:
+        session = _build_search_session(_cookies_file())
+        wbi_keys = _get_wbi_keys(session)
+        vlist, meta = _fetch_up_page(session, mid, page, wbi_keys)
+    except Exception as e:
+        return {
+            "ok": False, "videos": [], "message": str(e),
+            "up_mid": mid, "page": page, "total_pages": 0,
+        }
 
     videos: list[dict] = []
     seen: set[str] = set()
-    for page in range(1, pages + 1):
-        result = _fetch_up_page(session, mid, page, wbi_keys)
-        new_items = [
-            _parse_search_item(i, len(videos) + idx + 1)
-            for idx, i in enumerate(result)
-            if i.get("bvid") and i["bvid"] not in seen
-        ]
-        if not new_items:
-            break
-        seen.update(v["bvid"] for v in new_items)
-        videos.extend(new_items)
-        if page < pages:
-            time.sleep(2 + random.random() * 2)
+    for i in vlist:
+        bvid = i.get("bvid")
+        if not bvid or bvid in seen:
+            continue
+        seen.add(bvid)
+        videos.append(_parse_search_item(i, len(videos) + 1))
 
     author = videos[0]["author"] if videos else ""
+    total_pages = meta.get("total_pages") or 0
     try:
         from . import results
 
-        results.save_search(f"UP:{author or mid}", pages, videos, origin)
+        results.save_search(
+            f"UP:{author or mid}", total_pages, videos, origin,
+            page=page, total_pages=total_pages,
+        )
     except Exception:
         pass
     return {
@@ -444,5 +493,6 @@ def search_up(mid: int, pages: int = 1, origin: str = "home") -> dict:
         "message": "",
         "up_mid": mid,
         "up_name": author,
-        "pages": pages,
+        "page": meta.get("page") or page,
+        "total_pages": total_pages,
     }
